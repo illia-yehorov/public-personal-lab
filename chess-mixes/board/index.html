@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Mixes — пробная шахматная доска</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.15.7/assets/chessboard.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.15.7/assets/extensions/markers/markers.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./board.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="heading">
+      <div><p class="eyebrow">Chess Mixes · прототип</p><h1>Шахматная доска</h1>
+        <p class="subtle">Решай задачи здесь, без перехода на Lichess.</p></div>
+      <label class="user-label">Игрок
+        <select id="user"><option value="papa">Папа</option><option value="lekha">Лёха</option></select>
+      </label>
+    </header>
+    <div class="content">
+      <section class="training" aria-label="Тренажёр">
+        <div class="task-line"><strong id="task">Загрузка задачи…</strong><a id="link" href="#" target="_blank" rel="noopener noreferrer" hidden>Открыть на Lichess ↗</a></div>
+        <div class="side-banner"><span id="side-disc" class="side-disc" aria-hidden="true"></span><strong id="side-label">Загрузка позиции…</strong></div>
+        <div class="board-frame"><div id="board" aria-label="Шахматная доска"></div></div>
+        <div class="info"><span>♟ <strong id="turn">—</strong></span><span id="position">—</span><span>⏱ <strong id="timer">00:00</strong></span><span>Ошибок: <strong id="mistakes">0</strong></span></div>
+        <section class="move-review" aria-label="История ходов задачи">
+          <div class="move-review-header">
+            <strong>Ходы задачи</strong>
+            <div class="move-review-controls">
+              <button type="button" id="prev-move" class="secondary" title="Назад на один ход" aria-label="Предыдущий ход" disabled>◀</button>
+              <button type="button" id="next-move" class="secondary" title="Вперёд на один ход" aria-label="Следующий ход" disabled>▶</button>
+              <button type="button" id="live-move" class="secondary" disabled>К последнему</button>
+            </div>
+          </div>
+          <div id="move-list" class="move-list" aria-label="Список выполненных ходов"></div>
+          <p id="moves-caption" class="moves-caption">Здесь появятся выполненные ходы.</p>
+        </section>
+        <div id="message" class="message" role="status" aria-live="polite">Загружаю…</div>
+        <div id="promotion" class="promotion" hidden>
+          <strong>В какую фигуру превратить пешку?</strong>
+          <div class="promotion-choices"><button type="button" data-piece="q">Ферзь</button><button type="button" data-piece="r">Ладья</button><button type="button" data-piece="b">Слон</button><button type="button" data-piece="n">Конь</button></div>
+          <button type="button" id="cancel-promotion" class="secondary">Отмена</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="hint" class="secondary">💡 Подсказка</button>
+          <button type="button" id="resign" class="secondary">Сдаться</button>
+          <button type="button" id="solution" class="secondary">Показать решение</button>
+          <button type="button" id="skip" class="secondary">Пропустить</button>
+          <button type="button" id="next" class="primary">Следующая задача →</button>
+        </div>
+      </section>
+      <aside class="aside">
+        <h2>Последние попытки</h2>
+        <p id="history-empty" class="subtle">Пока нет сохранённых попыток.</p>
+        <ol id="history" class="history"></ol>
+        <p class="hint">Результаты хранятся только в этом браузере. Незавершённая задача не считается ошибкой при закрытии страницы.</p>
+        <p class="hint">Неправильный легальный ход считается ошибкой. Система принимает именно последовательность Lichess, без шахматного движка.</p>
+      </aside>
+    </div>
+    <footer>Задачи: <a href="https://database.lichess.org/#puzzles">Lichess</a> (CC0 1.0). Доска: <a href="https://github.com/shaack/cm-chessboard">cm-chessboard</a> (MIT), правила: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2-Clause). Фигуры: <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia standard pieces</a> (CC BY-SA 3.0; авторы указаны по ссылке). Независимый проект, не связанный с Lichess.</footer>
+  </main>
+</body>
+</html>
