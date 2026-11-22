@@ -120,3 +120,5 @@ G118,2026-11-19,chess,standard,papa,,,,,false,1,Шх 5+5,,,,5+5
 G119,2026-11-20,chess,standard,lekha,,,,,true,1,Шх 5+5 п,,,,5+5
 G120,2026-11-20,chess,standard,papa,,,,,false,1,Шх 5+5,,,,5+5
 G121,2026-11-20,checkers,antidraughts,papa,bd,0,20,,true,1,ant bd 0+20 п,,international,,
+G122,2026-11-20,checkers,breakthrough,lekha,sd,120,,,true,1,sd 2 п,,international,,
+G123,2026-11-21,chess,standard,lekha,,,,,true,1,Шх 5+5 п,,,,5+5
