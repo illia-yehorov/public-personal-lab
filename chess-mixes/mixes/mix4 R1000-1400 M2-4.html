@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mix4 R1000-1400 M2-4</title>
-<script type="application/json" id="mix-metadata">{"number": 4, "name": "Тихий ход", "generated_at": "2026-11-27T14:27:15+00:00", "themes": [{"name": "Тихий ход", "weight": 3}, {"name": "Завлечение", "weight": 0.5}, {"name": "Отвлечение", "weight": 0.5}, {"name": "Перекрытие", "weight": 0.5}, {"name": "Освобождение линии или поля", "weight": 0.5}], "rating": {"min": 1000, "max": 1400}, "moves": {"min": 2, "max": 4}}</script>
+<script type="application/json" id="mix-metadata">{"number": 4, "name": "Тихий ход", "generated_at": "2026-11-27T14:35:23+00:00", "themes": [{"name": "Тихий ход", "weight": 3}, {"name": "Завлечение", "weight": 0.5}, {"name": "Отвлечение", "weight": 0.5}, {"name": "Перекрытие", "weight": 0.5}, {"name": "Освобождение линии или поля", "weight": 0.5}], "rating": {"min": 1000, "max": 1400}, "moves": {"min": 2, "max": 4}}</script>
 
 <style>
 body {
@@ -1423,7 +1423,32 @@ function createMixEngine(appData) {
             const bucket = weightedRandomBucket(buckets);
             return { id: randomItem(bucket.available), theme: bucket.theme };
         }
-        return { buildMoveQuota, shuffleMoveQuota, buildThemeQuota, assignThemesToMoves, assignUniquePuzzleIds, selectNextPuzzle, fallbackCandidate };
+        // Both interfaces use the same batch plan and candidate replacement.
+        function planBatch(batchSize, moveUsage) {
+            const order = shuffleMoveQuota(buildMoveQuota(batchSize, moveUsage));
+            const themeQuota = buildThemeQuota(batchSize);
+            const weights = Object.fromEntries(Object.keys(themeQuota).map(theme =>
+                [theme, effectiveFilters(theme).weight]));
+            const ranges = Object.fromEntries(Object.keys(themeQuota).map(theme =>
+                [theme, {...effectiveFilters(theme).rating}]));
+            const assignments = assignThemesToMoves(order, themeQuota);
+            return { order, weights, ranges, assignments,
+                approved: Array(order.length).fill(null), rejected: new Set(),
+                maxAttempts: Math.max(10, Math.min(100, batchSize * 10)) };
+        }
+
+        function nextCandidate(plan, slot) {
+            const {order, assignments, approved, rejected, weights} = plan;
+            const planned = assignUniquePuzzleIds(order, assignments, rejected,
+                approved.map(entry => entry?.id || null), filteredPools);
+            return planned && planned[slot]
+                ? {id: planned[slot], theme: assignments[slot]}
+                : fallbackCandidate(order[slot], assignments[slot], approved,
+                    rejected, filteredPools, weights);
+        }
+
+        return { buildMoveQuota, shuffleMoveQuota, buildThemeQuota, assignThemesToMoves,
+            assignUniquePuzzleIds, selectNextPuzzle, fallbackCandidate, planBatch, nextCandidate };
     }
 
     return { themes, moveCounts, themeById, ratingOf, movesOf, allMoves, globalRatingBounds,
@@ -2324,21 +2349,11 @@ async function nextPuzzles(batchSize = puzzlesPerClick) {
     const pools = filteredPools;
     const originalSignature = balanceSignature;
     const originalThemeSignature = themeBalanceSignature;
-    const quota = buildMoveQuota(batchSize, moveUsage);
-    const order = shuffleMoveQuota(quota);
-    const themeQuota = buildThemeQuota(batchSize);
-    const weights = Object.fromEntries(Object.keys(themeQuota).map(theme =>
-        [theme, effectiveFilters(theme).weight]
-    ));
-    const ranges = Object.fromEntries(Object.keys(themeQuota).map(theme =>
-        [theme, {...effectiveFilters(theme).rating}]
-    ));
-    const assignments = assignThemesToMoves(order, themeQuota);
-    const approved = Array(order.length).fill(null);
-    const rejected = new Set();
+    const selector = selectionEngine();
+    const plan = selector.planBatch(batchSize, moveUsage);
+    const { order, ranges, assignments, approved, rejected, maxAttempts } = plan;
     let attempts = 0;
     let reason = "";
-    const maxAttempts = Math.max(10, Math.min(100, batchSize * 10));
 
     try {
         for (let slot = 0; slot < order.length;) {
@@ -2350,12 +2365,7 @@ async function nextPuzzles(batchSize = puzzlesPerClick) {
                 reason = "Достигнут предел проверок API за одно нажатие.";
                 break;
             }
-            const planned = assignUniquePuzzleIds(order, assignments, rejected,
-                approved.map(entry => entry?.id || null), pools);
-            const candidate = planned && planned[slot]
-                ? { id: planned[slot], theme: assignments[slot] }
-                : fallbackCandidate(order[slot], assignments[slot], approved,
-                    rejected, pools, weights);
+            const candidate = selector.nextCandidate(plan, slot);
             if (!candidate) {
                 reason = "Не осталось подходящих уникальных кандидатов.";
                 break;

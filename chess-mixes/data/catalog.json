@@ -1,0 +1,22 @@
+[
+  {
+    "mixId": "1-basic",
+    "name": "Основная солянка",
+    "file": "1-basic.json"
+  },
+  {
+    "mixId": "2-deflection-attraction",
+    "name": "Завлечение, отвлечение и перекрытие",
+    "file": "2-deflection-attraction.json"
+  },
+  {
+    "mixId": "3-clearance",
+    "name": "Освобождение линии или поля",
+    "file": "3-clearance.json"
+  },
+  {
+    "mixId": "4-quiet-move",
+    "name": "Тихий ход",
+    "file": "4-quiet-move.json"
+  }
+]
