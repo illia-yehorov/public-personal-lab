@@ -18,5 +18,10 @@
     "mixId": "4-quiet-move",
     "name": "Тихий ход",
     "file": "4-quiet-move.json"
+  },
+  {
+    "mixId": "5-defense",
+    "name": "Защита и предотвращение угроз",
+    "file": "5-defense.json"
   }
 ]
