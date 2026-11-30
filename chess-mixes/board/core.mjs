@@ -35,6 +35,22 @@ export function createSession(apiData, Chess, now = Date.now()) {
   };
 }
 
+/** CSV FEN precedes the setup move; Lichess API need not provide puzzle.fen.
+ * Use the snapshot position and the already validated live solution/rating.
+ */
+export function createMixSession(apiData, details, Chess) {
+  if (typeof details?.fen !== 'string' || !Array.isArray(details.moves)
+      || details.moves.length < 2 || !Array.isArray(apiData?.puzzle?.solution)
+      || details.moves.slice(1).join(' ') !== apiData.puzzle.solution.join(' ')) {
+    throw new Error('Incomplete or inconsistent mix position');
+  }
+  const position = new Chess(details.fen);
+  const lastMove = details.moves[0];
+  if (!uciMove(position, lastMove)) throw new Error('Invalid puzzle setup move');
+  return createSession({...apiData, puzzle: {...apiData.puzzle,
+    fen: position.fen(), lastMove}}, Chess);
+}
+
 /** Initial opponent move before the puzzle, or the most recent validated UCI move. */
 export function lastMoveOf(session) {
   if (!session) return null;
@@ -129,8 +145,10 @@ export function finishSession(session, requestedResult, userId, id, now = Date.n
   if (!Object.values(RESULTS).includes(result)) throw new Error('Unknown result');
   session.result = result;
   return {
-    schemaVersion: 1, attemptId: id, userId, mixId: null,
-    puzzleId: session.puzzleId, selectedTheme: null,
+    schemaVersion: 1, attemptId: id, userId: session.userId ?? userId,
+    mixId: session.mixId ?? null,
+    puzzleId: session.puzzleId, selectedTheme: session.selectedTheme ?? null,
+    moveCount: session.moveCount ?? Math.ceil(session.solution.length / 2),
     allThemes: [...session.themes], rating: session.rating,
     result, errorCount: session.errors.length, hintCount: session.hintSteps.length,
     errorMoves: session.errors.map(item => ({...item})),
@@ -139,6 +157,39 @@ export function finishSession(session, requestedResult, userId, id, now = Date.n
   };
 }
 
+/** The selected theme is the quota assignment, not a guess from API tags. */
+export function attachTrainingContext(session, {userId, mixId, selectedTheme, moveCount}) {
+  Object.assign(session, {userId, mixId, selectedTheme, moveCount});
+  return session;
+}
+
+// Separate from legacy HTML usedPuzzles:* keys and terminal attempt records.
+export function selectionStorageKey(userId, mixId) {
+  return 'chessboard:selection:v1:' + encodeURIComponent(userId) + ':' + encodeURIComponent(mixId);
+}
+export function readSelectionState(storage, userId, mixId) {
+  try {
+    const value = JSON.parse(storage.getItem(selectionStorageKey(userId, mixId)) || 'null');
+    return value?.schemaVersion === 1 && Array.isArray(value.usedIds) ? value : null;
+  } catch (_error) { return null; }
+}
+export function saveSelectionState(storage, userId, mixId, state) {
+  storage.setItem(selectionStorageKey(userId, mixId), JSON.stringify(state));
+}
+
+/** A segment per actual queued task, never per rejected candidate. */
+export function batchProgress(queue, currentIndex) {
+  const counts = {solved: 0, solved_with_errors: 0, failed: 0, skipped: 0, pending: 0};
+  const segments = queue.map((entry, index) => {
+    const result = entry.session?.result;
+    const status = result && Object.values(RESULTS).includes(result) ? result : 'pending';
+    counts[status]++;
+    return {status, current: index === currentIndex && status === 'pending'};
+  });
+  return {segments, counts, completed: queue.length - counts.pending, total: queue.length};
+}
+
+/** All previous records remain valid; absent metadata stays unknown. */
 export const STORAGE_KEY = 'chessboard:attempts:v1';
 export function saveAttempt(storage, attempt) {
   const entries = readAttempts(storage);

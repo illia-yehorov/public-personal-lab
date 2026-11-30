@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chess Mixes — пробная шахматная доска</title>
+  <title>Chess Mixes — шахматная доска</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.15.7/assets/chessboard.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.15.7/assets/extensions/markers/markers.css">
   <link rel="stylesheet" href="./style.css">
@@ -12,7 +12,7 @@
 <body>
   <main class="shell">
     <header class="heading">
-      <div><p class="eyebrow">Chess Mixes · прототип</p><h1>Шахматная доска</h1>
+      <div><p class="eyebrow">Chess Mixes · тренировка</p><h1>Шахматная доска</h1>
         <p class="subtle">Решай задачи здесь, без перехода на Lichess.</p></div>
       <label class="user-label">Игрок
         <select id="user"><option value="papa">Папа</option><option value="lekha">Лёха</option></select>
@@ -20,6 +20,14 @@
     </header>
     <div class="content">
       <section class="training" aria-label="Тренажёр">
+        <div class="mix-toolbar">
+          <label class="user-label">Солянка <select id="mix" disabled><option>Загрузка…</option></select></label>
+          <button type="button" id="new-batch" class="primary" disabled>Новая подборка</button>
+          <p id="mix-progress" role="status" class="subtle">Подборка ещё не сформирована.</p>
+          <div id="batch-bar" class="batch-bar" role="group" aria-label="Прогресс подборки" hidden></div>
+          <p id="batch-legend" class="batch-legend"></p>
+          <p id="mix-notice" class="hint"></p>
+        </div>
         <div class="task-line"><strong id="task">Загрузка задачи…</strong><a id="link" href="#" target="_blank" rel="noopener noreferrer" hidden>Открыть на Lichess ↗</a></div>
         <div class="side-banner"><span id="side-disc" class="side-disc" aria-hidden="true"></span><strong id="side-label">Загрузка позиции…</strong></div>
         <div class="board-frame"><div id="board" aria-label="Шахматная доска"></div></div>

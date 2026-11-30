@@ -56,3 +56,21 @@ select { padding: 9px 12px; min-width: 124px; border-radius: 9px; background: wh
 .hint { font-size: .8rem; line-height: 1.5; }
 footer { border-top: 1px solid #cbd5e1; margin-top: 22px; padding-top: 14px; font-size: .75rem; color: #64748b; line-height: 1.5; }
 @media (max-width: 750px) { .shell { padding: 12px; } .content { grid-template-columns: 1fr; } .training, .aside { padding: 12px; } .heading { align-items: end; } .subtle { font-size: .84rem; } .task-line { font-size: .86rem; } .info { font-size: .83rem; } .actions button { min-height: 49px; padding: 10px 7px; } }
+
+.mix-toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-bottom: 16px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; }
+.mix-toolbar label { flex: 1; min-width: 0; }
+.mix-toolbar select { width: 100%; }
+.mix-toolbar p { flex-basis: 100%; margin: 0; }
+.mix-toolbar #mix-notice:empty { display: none; }
+
+/* Each cell represents one approved task in the current queue. */
+.batch-bar { display: flex; gap: 3px; flex-basis: 100%; min-width: 0; }
+.batch-bar[hidden] { display: none; }
+.batch-segment { flex: 1 1 0; min-width: 0; height: 14px; border-radius: 3px; background: #e2e8f0; border: 1px solid #cbd5e1; }
+.batch-segment.solved { background: #16a34a; border-color: #15803d; }
+.batch-segment.solved_with_errors { background: #f59e0b; border-color: #b45309; }
+.batch-segment.failed { background: #dc2626; border-color: #b91c1c; }
+.batch-segment.skipped { background: #64748b; border-color: #475569; }
+.batch-segment.current { border: 2px solid #2563eb; background: #dbeafe; }
+.batch-legend { font-size: .76rem; line-height: 1.5; color: #475569; }
+.batch-legend:empty { display: none; }
