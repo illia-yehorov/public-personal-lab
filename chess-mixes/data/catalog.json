@@ -23,5 +23,10 @@
     "mixId": "5-defense",
     "name": "Защита и предотвращение угроз",
     "file": "5-defense.json"
+  },
+  {
+    "mixId": "6-threats-and-conversion",
+    "name": "Угрозы соперника и реализация перевеса",
+    "file": "6-threats-and-conversion.json"
   }
 ]
