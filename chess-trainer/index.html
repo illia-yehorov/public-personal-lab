@@ -494,7 +494,7 @@ function nextCoord(force) {
   drawBoard(); renderCoord();
 }
 function goRun() {                // "Старт": the clock starts with the first question
-  Object.assign(co, {n: 0, ok: 0, miss: 0, streak: 0, best: 0, run: "go", t0: Date.now(), ms: 0, left: cm().s || 0, rec: null, last: null});
+  Object.assign(co, {n: 0, ok: 0, miss: 0, streak: 0, best: 0, run: "go", t0: Date.now(), ms: 0, left: cm().s || 0, rec: null, last: null, lab: !!store.labels});
   nextCoord(true);
 }
 function finishRun() {
@@ -537,7 +537,7 @@ function coordClick(i) {
 // results of timed runs: best per player, mode and board side, plus the last runs; not with board labels on
 const recKey = () => store.cmode + "|" + store.side;
 function saveRun() {
-  if (store.labels) return {note: "С подписями на доске результат не записывается."};
+  if (store.labels || co.lab) return {note: "С подписями на доске результат не записывается."};   // on at any moment of the run
   const M = cm(), r = {mode: store.cmode, side: store.side, ok: co.ok, miss: co.miss, ms: co.ms, date: new Date().toISOString()};
   const R = store.coordRec = store.coordRec || {}, mine = R[store.who] = R[store.who] || {}, old = mine[recKey()];
   const better = !old || (M.s ? r.ms < old.ms : r.ok > old.ok || (r.ok === old.ok && r.miss < old.miss));
@@ -695,7 +695,7 @@ const restart = () => { co = null; showControls(); fillFam(); start(); };
 store.side = store.side || "white"; store.cmode = CMODES[store.cmode] ? store.cmode : "free"; store.cpos = store.cpos || "mix"; store.cevery = store.cevery || "1";
 for (const id of ["kind", "who", "mode", "fam", "side", "cmode", "cpos", "cevery"]) { $(id).value = store[id]; $(id).addEventListener("change", e => { store[id] = e.target.value; save(); restart(); }); }
 $("tb").checked = store.tb; $("tb").addEventListener("change", e => { store.tb = e.target.checked; save(); restart(); });
-$("labels").checked = !!store.labels; $("labels").addEventListener("change", e => { store.labels = e.target.checked; save(); showControls(); });
+$("labels").checked = !!store.labels; $("labels").addEventListener("change", e => { store.labels = e.target.checked; if (co && store.labels && co.run === "go") co.lab = true; save(); showControls(); });
 $("fav").checked = store.favOnly; $("fav").addEventListener("change", e => { store.favOnly = e.target.checked; save(); restart(); });
 if (PUB) {                // only coordinates: no puzzle kinds, no game positions
   document.title = "Тренажёр: координаты"; document.querySelector("h1").textContent = "Тренажёр: координаты";
