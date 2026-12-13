@@ -10,6 +10,8 @@ on:
       - '.github/workflows/deploy.yml'
       - '.github/scripts/validate-games.py'
       - 'chess-mixes/**'
+      - 'chess-trainer/**'
+      - 'index.html'
   push:
     branches: [main]
     paths:
@@ -19,6 +21,8 @@ on:
       - '.github/workflows/deploy.yml'
       - '.github/scripts/validate-games.py'
       - 'chess-mixes/**'
+      - 'chess-trainer/**'
+      - 'index.html'
   workflow_dispatch:
 
 permissions:
@@ -41,6 +45,12 @@ jobs:
           if [ -d chess-mixes ]; then
             test -f chess-mixes/index.html
             test -d chess-mixes/mixes
+          fi
+      - name: Validate hub and coordinate trainer
+        run: |
+          test -f index.html
+          if [ -d chess-trainer ]; then
+            test -f chess-trainer/index.html
           fi
 
   deploy:
@@ -66,6 +76,10 @@ jobs:
           if [ -d chess-mixes ]; then
             cp -a chess-mixes _site/
           fi
+          if [ -d chess-trainer ]; then
+            cp -a chess-trainer _site/
+          fi
+          cp index.html _site/
           python3 - <<'PY'
           import subprocess
           from pathlib import Path
