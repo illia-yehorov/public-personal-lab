@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Шахматные тренажёры</title>
+  <style>
+    /* Shared hub: links only. chess-mixes/ is published by ChatGPT, chess-trainer/ by Claude; change this page by PR. */
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f7fb; color: #162338; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 20px 72px; }
+    h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin: 0 0 14px; }
+    .intro { color: #52647c; margin-bottom: 32px; }
+    h2 { font-size: 20px; margin: 32px 0 16px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    li a { display: block; padding: 16px 20px; border-radius: 14px; background: white; border: 1px solid #dee5ef; box-shadow: 0 2px 8px #19243d08; color: inherit; text-decoration: none; }
+    li a:hover, li a:focus-visible { border-color: #195fb5; }
+    li b { display: block; color: #195fb5; font-size: 18px; font-weight: 650; }
+    li span { display: block; margin-top: 4px; color: #52647c; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>♟ Шахматные тренажёры</h1>
+    <p class="intro">Выбирай, что тренировать сегодня.</p>
+    <ul>
+      <li><a href="chess-mixes/"><b>Солянки</b><span>Тематические подборки задач Lichess: вилки, связки, защита, тихий ход и другие.</span></a></li>
+      <li><a href="chess-mixes/board/"><b>Доска</b><span>Решай задачи солянок подряд прямо на доске, без вкладок Lichess.</span></a></li>
+      <li><a href="chess-trainer/"><b>Координаты</b><span>Найди названное поле на доске: свободно, на время или на счёт.</span></a></li>
+    </ul>
+    <h2>Ещё</h2>
+    <ul>
+      <li><a href="game-stats/"><b>Рубилово</b><span>Статистика игр.</span></a></li>
+    </ul>
+  </main>
+</body>
+</html>
