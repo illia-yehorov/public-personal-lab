@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mix3 R1000-1400 M2-4</title>
-<script type="application/json" id="mix-metadata">{"number": 3, "name": "Освобождение линии или поля", "generated_at": "2026-12-18T07:00:10+00:00", "themes": [{"name": "Освобождение линии или поля", "weight": 75.0}, {"name": "Завлечение", "weight": 25.0}, {"name": "Отвлечение", "weight": 25.0}, {"name": "Перекрытие", "weight": 25.0}], "rating": {"min": 1000, "max": 1400}, "moves": {"min": 2, "max": 4}}</script>
+<script type="application/json" id="mix-metadata">{"number": 3, "name": "Освобождение линии или поля", "generated_at": "2026-12-18T09:38:26+00:00", "themes": [{"name": "Освобождение линии или поля", "weight": 75.0}, {"name": "Завлечение", "weight": 25.0}, {"name": "Отвлечение", "weight": 25.0}, {"name": "Перекрытие", "weight": 25.0}], "rating": {"min": 1000, "max": 1400}, "moves": {"min": 2, "max": 4}}</script>
 
 <style>
 body {
@@ -614,6 +614,7 @@ body.compact-mode {
     background: #2563eb;
     border: 1px solid #1d4ed8;
 }
+.compact-mode #next-5-puzzles-button,
 .compact-mode #next-puzzles-button,
 .compact-mode #next-15-puzzles-button {
     color: #334155;
@@ -819,6 +820,9 @@ body.compact-mode {
 </div>
 
 <div class="puzzle-actions">
+    <button id="next-5-puzzles-button" onclick="nextPuzzles(5)">
+        🎲 Следующие 5 задач
+    </button>
     <button id="next-puzzles-button" onclick="nextPuzzles()">
         🎲 Следующие 10 задач
     </button>
@@ -835,7 +839,7 @@ body.compact-mode {
 <section class="last-selection" id="last-selection">
     <p class="selection-placeholder" id="selection-placeholder">
         Здесь появится информация о выбранных задачах после нажатия
-        «Следующие 10 задач», «Следующие 15 задач» или «Очередная задача».
+        «Следующие 5 задач», «Следующие 10 задач», «Следующие 15 задач» или «Очередная задача».
     </p>
     <div class="last-selection-overview" id="last-selection-overview"
          role="status" aria-live="polite" hidden>
@@ -955,7 +959,7 @@ body.compact-mode {
 
         За одно нажатие:
         <strong>
-            10, 15 или 1 задача
+            5, 10, 15 или 1 задача
         </strong>
 
         <br>
@@ -1726,7 +1730,7 @@ function refreshActionButtons(disabled = null) {
     const noCandidates = disabled ?? (selectedThemes.size === 0
         || !themes.some(theme => selectedThemes.has(theme)
             && candidateIds(theme).length > 0));
-    for (const id of ["next-puzzles-button", "next-15-puzzles-button", "single-puzzle-button"]) {
+    for (const id of ["next-5-puzzles-button", "next-puzzles-button", "next-15-puzzles-button", "single-puzzle-button"]) {
         document.getElementById(id).disabled = selectionInProgress || noCandidates;
     }
 }
