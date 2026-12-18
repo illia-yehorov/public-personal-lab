@@ -52,7 +52,7 @@ main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(
 .turn{margin-top:8px;color:var(--mute);font-size:15px}.turn.big{font-size:20px;color:var(--ink);font-weight:600}
 .cmeta{min-height:3em}
 .edge{height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;letter-spacing:.04em;border:1px solid #16181a;border-radius:4px;margin:4px 0}
-.edge.w{background:#fff;color:#16181a}.edge.b{background:#16181a;color:#fff}
+.edge.w{background:#fff;color:#16181a}.edge.b{background:#16181a;color:#fff}.edge.off{visibility:hidden}
 .cpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
 .ctile{border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:grid;gap:2px}
 .ctile span,.ctile small{color:var(--mute);font-size:14px}.ctile b{font-size:clamp(56px,7vw,88px);line-height:1;font-weight:700;color:var(--mute)}
@@ -149,7 +149,7 @@ button,.sq{touch-action:manipulation}
     <select id="fam" aria-label="Какой дебют" hidden></select>
     <label class="chk"><input type="checkbox" id="tb"> с отменами</label>
     <label class="chk"><input type="checkbox" id="fav"> только ❤</label>
-    <select id="cmode" aria-label="Как тренируем" hidden><option value="free">Свободно</option><option value="t30">Таймер 30 с</option><option value="t60">Таймер 1 мин</option><option value="t120">Таймер 2 мин</option><option value="s20">Сессия: 20 полей (промах +1)</option><option value="s30">Сессия: 30 полей (промах +1)</option><option value="s30p2">Сессия: 30 полей (промах +2)</option><option value="s50">Сессия: 50 полей (промах +1)</option></select>
+    <select id="cmode" aria-label="Как тренируем" hidden><option value="free">Свободно</option><option value="t30">Таймер 30 с</option><option value="t60">Таймер 1 мин</option><option value="t120">Таймер 2 мин</option><option value="s10">Сессия: 10 полей (промах +1)</option><option value="s20">Сессия: 20 полей (промах +1)</option><option value="s30">Сессия: 30 полей (промах +1)</option><option value="s30p2">Сессия: 30 полей (промах +2)</option><option value="s50">Сессия: 50 полей (промах +1)</option></select>
     <select id="cpos" aria-label="Какие позиции" hidden><option value="mix">Позиции: микс</option><option value="game">Из партий</option><option value="open">Дебют</option><option value="mid">Миттельшпиль</option><option value="end">Эндшпиль</option><option value="rand">Случайные фигуры</option></select>
     <select id="cevery" aria-label="Как часто менять позицию" hidden><option value="1">Новая позиция: каждый вопрос</option><option value="2">Новая позиция: раз в 2 вопроса</option><option value="3">Новая позиция: раз в 3 вопроса</option><option value="4">Новая позиция: раз в 4 вопроса</option><option value="5">Новая позиция: раз в 5 вопросов</option><option value="6">Новая позиция: раз в 6 вопросов</option><option value="7">Новая позиция: раз в 7 вопросов</option><option value="8">Новая позиция: раз в 8 вопросов</option><option value="9">Новая позиция: раз в 9 вопросов</option><option value="10">Новая позиция: раз в 10 вопросов</option></select>
     <select id="side" aria-label="Где белые" hidden><option value="white">Белые снизу</option><option value="black">Белые сверху</option><option value="rand">Снизу или сверху: случайно</option></select>
@@ -475,7 +475,7 @@ function render() {
 // Positions: real games (opening or middlegame half-moves of the puzzle games) or made-up sets (an endgame, or random
 // pieces with each side in its own half), mixed; a new one (and with "random side" a new side) every 1-10 questions.
 const CMODES = {free: {name: "свободно"}, t30: {t: 30e3, name: "таймер 30 с"}, t60: {t: 60e3, name: "таймер 1 мин"}, t120: {t: 120e3, name: "таймер 2 мин"},
-  s20: {s: 20, p: 1, name: "сессия 20 полей, промах +1"}, s30: {s: 30, p: 1, name: "сессия 30 полей, промах +1"}, s30p2: {s: 30, p: 2, name: "сессия 30 полей, промах +2"}, s50: {s: 50, p: 1, name: "сессия 50 полей, промах +1"}};
+  s10: {s: 10, p: 1, name: "сессия 10 полей, промах +1"}, s20: {s: 20, p: 1, name: "сессия 20 полей, промах +1"}, s30: {s: 30, p: 1, name: "сессия 30 полей, промах +1"}, s30p2: {s: 30, p: 2, name: "сессия 30 полей, промах +2"}, s50: {s: 50, p: 1, name: "сессия 50 полей, промах +1"}};
 const POSKIND = {game: "позиция из партии", open: PUB ? "дебют" : "дебют из партии", mid: "миттельшпиль из партии", end: "эндшпиль, случайный", rand: "случайные фигуры"};
 const SIDE_RU = {white: "белые снизу", black: "белые сверху", rand: "белые снизу или сверху, случайно"};
 let co = null;          // this session only: {goal, done, hit, last, n, ok, miss, streak, best, q, kind, run, t0, ms, left}
@@ -494,6 +494,8 @@ function put(b, pc, r0, r1) {     // a random empty square on ranks r0..r1 (0-ba
   return -1;
 }
 const near = (a, b) => Math.abs(a % 8 - b % 8) <= 1 && Math.abs((a >> 3) - (b >> 3)) <= 1;
+// the next target shares neither the file nor the rank with the last one, nor a neighbouring file or rank
+const apart = (a, b) => Math.abs(a % 8 - b % 8) > 1 && Math.abs((a >> 3) - (b >> 3)) > 1;
 function madeUp(end) {            // end: kings, up to 2 pieces and 1-5 pawns a side anywhere; else each side in its half
   const b = new Array(64).fill(null);
   const wk = put(b, "K", 0, end ? 7 : 2);
@@ -529,17 +531,23 @@ function startCoord() {           // a fresh session: counters to zero, timed mo
 }
 function nextCoord(force) {
   clearTimeout(timer); timer = null;
-  let goal; do goal = rnd(64); while (goal === co.goal);
+  let goal; do goal = rnd(64); while (co.goal != null && !apart(goal, co.goal));
   Object.assign(co, {goal, done: false, hit: false});
   if (force || co.q >= (+store.cevery || 1)) {
     const np = newPos(); co.kind = np.kind; co.q = 0;
     co.flip = store.side === "rand" ? Math.random() < .5 : store.side === "black";
     view = {pos: np.pos, flip: co.flip, last: null, sel: null, mark: null, goal: null};
-    for (const [id, white] of [["etop", co.flip], ["ebot", !co.flip]]) { $(id).className = "edge " + (white ? "w" : "b"); $(id).textContent = white ? "белые" : "чёрные"; }
+    co.sides = false; edges();        // each new position starts with the side strips hidden
   } else { view.mark = null; view.goal = null; }
   co.q++;
   drawBoard(); renderCoord();
 }
+// the "белые" / "чёрные" strips keep their place above and below the board, so showing them never moves anything
+function edges() {
+  for (const [id, white] of [["etop", co.flip], ["ebot", !co.flip]]) {
+    $(id).className = "edge " + (white ? "w" : "b") + (co.sides ? "" : " off"); $(id).textContent = white ? "белые" : "чёрные"; }
+}
+const sideBtn = () => `<button id="cside" aria-pressed="${!!co.sides}">${co.sides ? "Скрыть стороны" : "Где белые?"}</button>`;
 function goRun() {                // "Старт": the clock starts with the first question
   Object.assign(co, {n: 0, ok: 0, miss: 0, streak: 0, best: 0, run: "go", t0: Date.now(), ms: 0, left: cm().s || 0, rec: null, last: null, lab: !!store.labels});
   nextCoord(true);
@@ -611,7 +619,7 @@ function panelHtml() {
     <div class="ctile ${L ? (L.ok ? "ok" : "bad") : ""}"><span>Ты нажал</span><b>${L ? sqName(L.sq) : "—"}</b><small>${note}</small></div></div>`;
 }
 function renderCoord() {
-  const M = cm(), g = sqName(co.goal), side = co.flip ? "белые сверху" : "белые снизу";
+  const M = cm(), g = sqName(co.goal), side = co.sides || store.side !== "rand" ? (co.flip ? "белые сверху" : "белые снизу") : "белые снизу или сверху";
   let h = `<div class="meta cmeta">Координаты · ${esc(M.name)} · ${esc(POSKIND[co.kind])} · ${side}</div>`;
   if (co.run === "ready") {
     h += `<div class="task">${M.s ? `Сессия: найди ${M.s} полей` : `Таймер: ${M.t / 1000} секунд`}</div>
@@ -631,12 +639,12 @@ function renderCoord() {
     const pace = co.t0 && co.n ? ((Date.now() - co.t0) / co.n / 1000).toFixed(1) + " с" : "—";
     h += `<div class="stats"><div class="stat"><b>${co.ok} из ${co.n}</b><span>верно</span></div><div class="stat"><b>${co.streak} / ${co.best}</b><span>серия / лучшая</span></div>
       ${clock}<div class="stat"><b>${pace}</b><span>на поле</span></div></div>
-      <div class="row"><button id="creset">Сначала</button></div>
+      <div class="row"><button id="creset">Сначала</button>${sideBtn()}</div>
       ${panelHtml()}<p class="meta">Секундомер идёт с первого клика. Таймер и сессия на время выбираются вверху, в списке «свободно».</p>`;
   } else {
     h += `<div class="stats">${M.s ? `<div class="stat"><b>${co.left}</b><span>осталось полей</span></div>` : ""}${clock}
       <div class="stat"><b>${co.ok}</b><span>верно</span></div><div class="stat"><b>${co.miss}</b><span>промахов</span></div></div>`;
-    if (co.run === "go") h += `<div class="row"><button id="cstop">Стоп</button></div>${panelHtml()}`;
+    if (co.run === "go") h += `<div class="row"><button id="cstop">Стоп</button>${sideBtn()}</div>${panelHtml()}`;
     else h += recHtml();
   }
   $("card").innerHTML = h;
@@ -708,6 +716,7 @@ $("card").addEventListener("click", ev => {
   else if (t.id === "next") start();
   else if (t.id === "cgo") goRun();
   else if (t.id === "cstop" || t.id === "creset") startCoord();
+  else if (t.id === "cside") { co.sides = !co.sides; edges(); renderCoord(); }
   else if (t.id === "more") { const k = freshKey(), e = store.extras[k]; store.extras[k] = {day: today(), n: (e && e.day === today() ? e.n : 0) + 5}; save(); start(); }
   else if (t.id === "peek") { st.peek = true; if (!st.graded) st.miss++; render(); }
   else if (t.id === "skip") skipReplay();
