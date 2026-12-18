@@ -15,9 +15,9 @@
     "file": "3-clearance.json"
   },
   {
-    "mixId": "4-quiet-move",
+    "mixId": "4-tactical-review",
     "name": "Завлечение, отвлечение, перекрытие и освобождение линии или поля",
-    "file": "4-quiet-move.json"
+    "file": "4-tactical-review.json"
   },
   {
     "mixId": "5-defense",
