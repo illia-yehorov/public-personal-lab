@@ -6,7 +6,7 @@
   },
   {
     "mixId": "2-deflection-attraction",
-    "name": "Завлечение, отвлечение и перекрытие",
+    "name": "Завлечение, отвлечение, перекрытие и освобождение линии или поля",
     "file": "2-deflection-attraction.json"
   },
   {
