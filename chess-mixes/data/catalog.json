@@ -6,18 +6,8 @@
   },
   {
     "mixId": "2-deflection-attraction",
-    "name": "Завлечение, отвлечение и перекрытие",
-    "file": "2-deflection-attraction.json"
-  },
-  {
-    "mixId": "3-clearance",
-    "name": "Освобождение линии или поля",
-    "file": "3-clearance.json"
-  },
-  {
-    "mixId": "4-tactical-review",
     "name": "Завлечение, отвлечение, перекрытие и освобождение линии или поля",
-    "file": "4-tactical-review.json"
+    "file": "2-deflection-attraction.json"
   },
   {
     "mixId": "5-defense",
