@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mix1 R900-1200 M1-3</title>
-<script type="application/json" id="mix-metadata">{"number": 1, "name": "Основная солянка", "generated_at": "2026-12-20T17:31:35+00:00", "themes": [{"name": "Незащищённая фигура", "weight": 5}, {"name": "Вилка", "weight": 5}, {"name": "Связка", "weight": 4}, {"name": "Сквозной удар", "weight": 3}, {"name": "Уничтожение защитника", "weight": 4}, {"name": "Вскрытое нападение", "weight": 4}, {"name": "Пойманная фигура", "weight": 3}, {"name": "Мат по последней горизонтали", "weight": 4}, {"name": "Мат", "weight": 4}], "rating": {"min": 900, "max": 1200}, "moves": {"min": 1, "max": 3}}</script>
+<script type="application/json" id="mix-metadata">{"number": 1, "name": "Основная солянка", "generated_at": "2026-12-18T09:37:17+00:00", "themes": [{"name": "Незащищённая фигура", "weight": 5}, {"name": "Вилка", "weight": 5}, {"name": "Связка", "weight": 4}, {"name": "Сквозной удар", "weight": 3}, {"name": "Уничтожение защитника", "weight": 4}, {"name": "Вскрытое нападение", "weight": 4}, {"name": "Пойманная фигура", "weight": 3}, {"name": "Мат по последней горизонтали", "weight": 4}, {"name": "Мат", "weight": 4}], "rating": {"min": 900, "max": 1200}, "moves": {"min": 1, "max": 3}}</script>
 
 <style>
 body {
@@ -1473,37 +1473,14 @@ function createMixEngine(appData) {
                 maxAttempts: Math.max(10, Math.min(100, batchSize * 10)) };
         }
 
-        function nextCandidate(plan, slot, alternativeUsage = null) {
+        function nextCandidate(plan, slot) {
             const {order, assignments, approved, rejected, weights} = plan;
             const planned = assignUniquePuzzleIds(order, assignments, rejected,
                 approved.map(entry => entry?.id || null), filteredPools);
-            const candidate = planned && planned[slot]
+            return planned && planned[slot]
                 ? {id: planned[slot], theme: assignments[slot]}
                 : fallbackCandidate(order[slot], assignments[slot], approved,
                     rejected, filteredPools, weights);
-            if (candidate || !alternativeUsage) return candidate;
-
-            // No unique ID remains at this length, even across other themes.
-            // Prefer the assigned theme, then the least represented allowed
-            // length relative to its weight. Count the actual length on approval.
-            const alternatives = activeMoveCounts.filter(count => count !== order[slot]);
-            const load = count => (alternativeUsage[count]
-                + order.filter(length => length === count).length) / moveWeights[count];
-            alternatives.sort((a, b) => load(a) - load(b));
-            let backup = null;
-            for (const count of alternatives) {
-                const pick = fallbackCandidate(count, assignments[slot], approved,
-                    rejected, filteredPools, weights);
-                if (!pick) continue;
-                if (pick.theme === assignments[slot]) {
-                    order[slot] = count;
-                    return pick;
-                }
-                backup ??= { count, pick };
-            }
-            if (!backup) return null;
-            order[slot] = backup.count;
-            return backup.pick;
         }
 
         return { buildMoveQuota, shuffleMoveQuota, buildThemeQuota, assignThemesToMoves,
@@ -2538,9 +2515,6 @@ async function nextPuzzles(batchSize = puzzlesPerClick) {
     const selector = selectionEngine();
     const plan = selector.planBatch(batchSize, moveUsage);
     const { order, ranges, assignments, approved, rejected, maxAttempts } = plan;
-    const plannedLengths = order.slice();
-    let outsideRating = 0;
-    let declined = 0;
     let attempts = 0;
     let reason = "";
 
@@ -2554,7 +2528,7 @@ async function nextPuzzles(batchSize = puzzlesPerClick) {
                 reason = "Достигнут предел проверок API за одно нажатие.";
                 break;
             }
-            const candidate = selector.nextCandidate(plan, slot, moveUsage);
+            const candidate = selector.nextCandidate(plan, slot);
             if (!candidate) {
                 reason = "Не осталось подходящих уникальных кандидатов.";
                 break;
@@ -2584,8 +2558,6 @@ async function nextPuzzles(batchSize = puzzlesPerClick) {
                 break;
             } else {
                 // The same ID may fit another theme with different bounds.
-                declined++;
-                if (check.ratingCheck && check.ratingCheck.relation !== "inside") outsideRating++;
                 rejected.add(theme + ":" + id);
             }
         }
@@ -2617,11 +2589,10 @@ async function nextPuzzles(batchSize = puzzlesPerClick) {
             }
         });
         const blocked = approved.filter((entry, index) => entry && !tabs[index]).length;
-        const changedLengths = approved.filter((entry, i) => entry && order[i] !== plannedLengths[i]).length;
+        const rejectedCount = attempts - selected.length;
         progress.textContent = "Проверено " + attempts + " кандидатов. "
             + "Подобрано " + selected.length + " из " + batchSize + ". "
-            + (declined ? "Отклонено: " + declined + ", из них вне рейтинга: " + outsideRating + ". " : "")
-            + (changedLengths ? "Из-за нехватки задач заменено по длине: " + changedLengths + ". " : "")
+            + (rejectedCount ? "Отклонено: " + rejectedCount + ". " : "")
             + (blocked ? "Заблокировано вкладок: " + blocked
                 + " (ссылки есть ниже). " : "")
             + (reason || "");
