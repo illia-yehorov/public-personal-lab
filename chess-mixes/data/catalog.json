@@ -23,5 +23,10 @@
     "mixId": "7-defense-counterplay",
     "name": "Защита и контригра",
     "file": "7-defense-counterplay.json"
+  },
+  {
+    "mixId": "8-defense-counterplay",
+    "name": "Защита и контригра V2",
+    "file": "8-defense-counterplay.json"
   }
 ]
