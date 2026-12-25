@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mix2 R900-1300 M2-3</title>
-<script type="application/json" id="mix-metadata">{"number": 2, "name": "Завлечение, отвлечение, перекрытие и освобождение линии или поля", "generated_at": "2026-12-21T14:10:27+00:00", "themes": [{"name": "Завлечение", "weight": 1}, {"name": "Отвлечение", "weight": 1}, {"name": "Перекрытие", "weight": 1}, {"name": "Освобождение линии или поля", "weight": 1}, {"name": "Уничтожение защитника", "weight": 1}], "rating": {"min": 900, "max": 1300}, "moves": {"min": 2, "max": 3}}</script>
+<script type="application/json" id="mix-metadata">{"number": 2, "name": "Завлечение, отвлечение, перекрытие и освобождение линии или поля", "generated_at": "2026-12-25T07:33:19+00:00", "themes": [{"name": "Завлечение", "weight": 1}, {"name": "Отвлечение", "weight": 1}, {"name": "Перекрытие", "weight": 1}, {"name": "Освобождение линии или поля", "weight": 1}, {"name": "Уничтожение защитника", "weight": 1}], "rating": {"min": 900, "max": 1300}, "moves": {"min": 2, "max": 3}}</script>
 
 <style>
 body {
@@ -59,6 +59,26 @@ body {
     border-radius: 12px;
     background: #fff;
     text-align: left;
+}
+
+.mix-guide {
+    max-width: 680px;
+    margin: 0 auto 12px;
+    border: 1px solid #cbdbe9;
+    border-radius: 10px;
+    color: #334155;
+    background: #fff;
+    text-align: left;
+}
+
+.mix-guide summary { color: #1d4ed8; }
+
+.mix-guide-text {
+    padding: 0 16px 16px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
 .instruction-item summary {
@@ -870,7 +890,7 @@ body.compact-mode {
 
 <section class="instructions" aria-label="Инструкция">
     <details class="instruction-item">
-        <summary>ℹ️ Особенности работы с солянкой</summary>
+        <summary>ℹ️ Как открывать задачи во вкладках</summary>
         <ul>
             <li><strong>Одна вкладка — одна задача.</strong> Решай только ту задачу,
             которая открылась. Не нажимай на Lichess кнопку «Следующая задача» —
@@ -894,6 +914,11 @@ body.compact-mode {
         </div>
     </details>
 
+    <details class="instruction-item mix-guide"><summary>Как работать с солянкой</summary><div class="mix-guide-text">Найди ход, который хотелось бы сыграть прямо сейчас. Что ему мешает? Какая фигура защищает цель или закрывает линию?
+
+Проверь, можно ли отвлечь защитника, перекрыть ему путь или убрать его. Иногда нужно завлечь короля на нужное поле или освободить линию своей фигурой.
+
+Если предлагаешь жертву, посчитай и отказ от неё. После решения объясни, что изменил первый ход и почему теперь срабатывает задумка.</div></details>
     <div class="section-title themes-heading">
         Темы:
     </div>

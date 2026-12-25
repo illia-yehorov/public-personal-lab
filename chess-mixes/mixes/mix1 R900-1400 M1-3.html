@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mix1 R900-1400 M1-3</title>
-<script type="application/json" id="mix-metadata">{"number": 1, "name": "Основная солянка", "generated_at": "2026-12-21T14:09:51+00:00", "themes": [{"name": "Незащищённая фигура", "weight": 5}, {"name": "Вилка", "weight": 5}, {"name": "Связка", "weight": 4}, {"name": "Сквозной удар", "weight": 3}, {"name": "Уничтожение защитника", "weight": 4}, {"name": "Вскрытое нападение", "weight": 4}, {"name": "Пойманная фигура", "weight": 3}, {"name": "Мат по последней горизонтали", "weight": 4}, {"name": "Мат", "weight": 4}], "rating": {"min": 900, "max": 1400}, "moves": {"min": 1, "max": 3}}</script>
+<script type="application/json" id="mix-metadata">{"number": 1, "name": "Основная солянка", "generated_at": "2026-12-25T07:32:45+00:00", "themes": [{"name": "Незащищённая фигура", "weight": 5}, {"name": "Вилка", "weight": 5}, {"name": "Связка", "weight": 4}, {"name": "Сквозной удар", "weight": 3}, {"name": "Уничтожение защитника", "weight": 4}, {"name": "Вскрытое нападение", "weight": 4}, {"name": "Пойманная фигура", "weight": 3}, {"name": "Мат по последней горизонтали", "weight": 4}, {"name": "Мат", "weight": 4}], "rating": {"min": 900, "max": 1400}, "moves": {"min": 1, "max": 3}}</script>
 
 <style>
 body {
@@ -59,6 +59,26 @@ body {
     border-radius: 12px;
     background: #fff;
     text-align: left;
+}
+
+.mix-guide {
+    max-width: 680px;
+    margin: 0 auto 12px;
+    border: 1px solid #cbdbe9;
+    border-radius: 10px;
+    color: #334155;
+    background: #fff;
+    text-align: left;
+}
+
+.mix-guide summary { color: #1d4ed8; }
+
+.mix-guide-text {
+    padding: 0 16px 16px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
 .instruction-item summary {
@@ -870,7 +890,7 @@ body.compact-mode {
 
 <section class="instructions" aria-label="Инструкция">
     <details class="instruction-item">
-        <summary>ℹ️ Особенности работы с солянкой</summary>
+        <summary>ℹ️ Как открывать задачи во вкладках</summary>
         <ul>
             <li><strong>Одна вкладка — одна задача.</strong> Решай только ту задачу,
             которая открылась. Не нажимай на Lichess кнопку «Следующая задача» —
@@ -894,6 +914,11 @@ body.compact-mode {
         </div>
     </details>
 
+    <details class="instruction-item mix-guide"><summary>Как работать с солянкой</summary><div class="mix-guide-text">Сначала найди цель. Какие фигуры остались без защиты? Есть ли шах, вилка или удар через фигуру, за которой стоит более ценная?
+
+Выбери ход и найди лучший ответ соперника. Если хочешь что-то забрать, досчитай обмен до конца. Кто возьмёт последним и что останется на доске?
+
+После решения назови приём и признак, по которому его можно было заметить сразу.</div></details>
     <div class="section-title themes-heading">
         Темы:
     </div>

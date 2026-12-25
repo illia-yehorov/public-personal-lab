@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mix5 R900-1300 M2-3</title>
-<script type="application/json" id="mix-metadata">{"number": 5, "name": "Защита и предотвращение угроз", "generated_at": "2026-12-21T14:11:01+00:00", "themes": [{"name": "Защитный ход", "weight": 4}, {"name": "Незащищённая фигура", "weight": 3}, {"name": "Вилка", "weight": 2}, {"name": "Связка", "weight": 2}, {"name": "Тихий ход", "weight": 1}], "rating": {"min": 900, "max": 1300}, "moves": {"min": 2, "max": 3}}</script>
+<script type="application/json" id="mix-metadata">{"number": 5, "name": "Защита и предотвращение угроз", "generated_at": "2026-12-25T07:33:51+00:00", "themes": [{"name": "Защитный ход", "weight": 4}, {"name": "Незащищённая фигура", "weight": 3}, {"name": "Вилка", "weight": 2}, {"name": "Связка", "weight": 2}, {"name": "Тихий ход", "weight": 1}], "rating": {"min": 900, "max": 1300}, "moves": {"min": 2, "max": 3}}</script>
 
 <style>
 body {
@@ -59,6 +59,26 @@ body {
     border-radius: 12px;
     background: #fff;
     text-align: left;
+}
+
+.mix-guide {
+    max-width: 680px;
+    margin: 0 auto 12px;
+    border: 1px solid #cbdbe9;
+    border-radius: 10px;
+    color: #334155;
+    background: #fff;
+    text-align: left;
+}
+
+.mix-guide summary { color: #1d4ed8; }
+
+.mix-guide-text {
+    padding: 0 16px 16px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
 .instruction-item summary {
@@ -870,7 +890,7 @@ body.compact-mode {
 
 <section class="instructions" aria-label="Инструкция">
     <details class="instruction-item">
-        <summary>ℹ️ Особенности работы с солянкой</summary>
+        <summary>ℹ️ Как открывать задачи во вкладках</summary>
         <ul>
             <li><strong>Одна вкладка — одна задача.</strong> Решай только ту задачу,
             которая открылась. Не нажимай на Lichess кнопку «Следующая задача» —
@@ -894,6 +914,11 @@ body.compact-mode {
         </div>
     </details>
 
+    <details class="instruction-item mix-guide"><summary>Как работать с солянкой</summary><div class="mix-guide-text">Сначала посмотри на позицию со стороны соперника. Чем грозил его последний ход? Проверь шахи, прямые взятия, вилки и связки.
+
+Какие фигуры с обеих сторон остались без защиты? Если под ударом твоя фигура, сравни отступление, защиту другой фигурой и встречное нападение. Если угрозы нет, поищи, чем можешь воспользоваться сам.
+
+Перед ходом проверь, не оставляешь ли ты другую фигуру под ударом. После решения покажи, что случилось бы при первом пришедшем в голову ходе.</div></details>
     <div class="section-title themes-heading">
         Темы:
     </div>

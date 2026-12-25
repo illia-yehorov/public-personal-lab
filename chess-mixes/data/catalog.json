@@ -18,5 +18,10 @@
     "mixId": "6-threats-and-conversion",
     "name": "Угрозы соперника и реализация перевеса",
     "file": "6-threats-and-conversion.json"
+  },
+  {
+    "mixId": "7-defense-counterplay",
+    "name": "Защита и контригра",
+    "file": "7-defense-counterplay.json"
   }
 ]
