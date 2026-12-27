@@ -446,7 +446,7 @@ function openGame(id, ply, side) {   // side: whose moment this is when it comes
   uci.forEach(u => pos.push(applyUci(pos[pos.length - 1], u)));
   const color = side || focusColor(g), own = side ? [side] : ownColors(g);
   cur = {g, uci, san: g.san.split(" "), best: g.best.split(" "), bestSan: g.best_san.split(" "), pos, n: uci.length,
-    ply: Math.max(0, Math.min(uci.length, ply || 0)), flip: color === "black", color, own, moments: momentsOf(g, own), line: null, reveal: new Set(), sel: null, no: null, msg: ""};
+    ply: Math.max(0, Math.min(uci.length, ply || 0)), flip: color === "black", color, own, moments: momentsOf(g, own), line: null, reveal: new Set(), sel: null, no: null, msg: "", promo: ""};
   $("list").hidden = true; $("game").hidden = false; $("filters").hidden = true;
   renderHead(); renderMoves(); renderGame(); window.scrollTo(0, 0);
 }
@@ -539,6 +539,8 @@ function coachText() {
   if (hiding()) {
     return `<div class="mv"><h2>${moveNo(k)} Ход ${esc(mover(k) === "white" ? "белых" : "чёрных")}: ${missed ? "здесь был шанс" : "здесь ошибка"}</h2></div>` +
       `<div class="note think"><p>На доске позиция до хода. ${esc(who)}: найди ход лучше, чем в партии, и сделай его на доске. Нажми фигуру, потом поле.</p></div>` +
+      (cur.promo ? `<div class="note think"><p>В какую фигуру превратить пешку?</p><div class="row">` +
+        [["q", "Ферзь"], ["r", "Ладья"], ["b", "Слон"], ["n", "Конь"]].map(([p, t]) => `<button type="button" data-promo="${p}">${t}</button>`).join("") + `</div></div>` : "") +
       (cur.msg ? `<div class="note ${cur.no === null ? "think" : "bad"}"><p>${cur.msg}</p></div>` : "") +
       `<div class="row"><button type="button" class="main" id="reveal">Показать ответ (пробел)</button>` +
       (ge && ge[4] ? `<button type="button" id="hint">Подсказка</button>` : "") + `</div>`;
@@ -597,15 +599,15 @@ function openMoment(i) {
   openGame(m.g.id, m.k, mover(m.k));
 }
 function answer(uci) {           // a move made on the board in think mode
-  const k = cur.ply, g = cur.g, ok = (g.ok[k] || "").split(" ").filter(Boolean).map(u => u.slice(0, 4)), i = ok.indexOf(uci);
-  cur.sel = null;
+  const k = cur.ply, g = cur.g, ok = (g.ok[k] || "").split(" ").filter(Boolean), i = ok.indexOf(uci);
+  cur.sel = null; cur.promo = "";
   if (i >= 0) {
     cur.no = null;
     cur.reveal.add(k);
     cur.msg = i === 0 ? "<b>Верно!</b> Это лучший ход." : `<b>Хорошо!</b> Движок ставит этот ход почти вровень с лучшим: ${esc(cur.bestSan[k - 1])}.`;
   } else {
     cur.no = sqIdx(uci.slice(2, 4));
-    cur.msg = uci === cur.uci[k - 1].slice(0, 4) ? "Так и сыграли в партии. Поищи другой ход."
+    cur.msg = uci === cur.uci[k - 1] ? "Так и сыграли в партии. Поищи другой ход."
       : "Не то. Среди лучших ходов движка этого нет. Проверь, что под боем и какие есть шахи.";
   }
   renderGame();
@@ -613,10 +615,15 @@ function answer(uci) {           // a move made on the board in think mode
 function boardClick(i) {
   if (!hiding()) return;
   const b = cur.pos[cur.ply - 1], pc = b[i], mine = pc && (pc === pc.toUpperCase()) === (mover(cur.ply) === "white");
+  cur.promo = "";
   if (mine) { cur.sel = cur.sel === i ? null : i; cur.no = null; renderGame(); return; }
   if (cur.sel === null) return;
   const name = j => "abcdefgh"[j % 8] + ((j >> 3) + 1);
-  if (targets(b, cur.sel, cur.uci[cur.ply - 2]).includes(i)) answer(name(cur.sel) + name(i));
+  if (targets(b, cur.sel, cur.uci[cur.ply - 2]).includes(i)) {
+    const uci = name(cur.sel) + name(i);
+    if (b[cur.sel].toLowerCase() === "p" && (i < 8 || i > 55)) { cur.promo = uci; cur.msg = ""; cur.no = null; renderGame(); }   // which piece?
+    else answer(uci);
+  }
   else { cur.sel = null; renderGame(); }
 }
 function renderGame() {
@@ -663,14 +670,14 @@ function renderGame() {
   renderChart();
   history.replaceState(null, "", "#" + encodeURIComponent(g.id) + (k ? "@" + k : ""));
 }
-function go(ply) { if (!cur) return; cur.line = null; cur.ply = Math.max(0, Math.min(cur.n, ply)); cur.sel = cur.no = null; cur.msg = ""; renderGame(); }
+function go(ply) { if (!cur) return; cur.line = null; cur.ply = Math.max(0, Math.min(cur.n, ply)); cur.sel = cur.no = null; cur.msg = cur.promo = ""; renderGame(); }
 function step(d) {
   if (!cur) return;
   if (cur.line) { cur.line.i = Math.max(0, Math.min(cur.line.uci.length, cur.line.i + d)); renderGame(); return; }
   if (d > 0 && hiding()) { reveal(); return; }   // forward on a hidden mistake shows it first
   go(cur.ply + d);
 }
-function reveal() { cur.reveal.add(cur.ply); cur.sel = cur.no = null; cur.msg = ""; renderGame(); }
+function reveal() { cur.reveal.add(cur.ply); cur.sel = cur.no = null; cur.msg = cur.promo = ""; renderGame(); }
 function playLine() {
   const L = cur.g.lines[cur.ply];
   if (!L) return;
@@ -718,6 +725,7 @@ $("coach").addEventListener("click", e => {
   const t = e.target.closest("button");
   if (!t || !cur) return;
   if (t.id === "reveal") reveal();
+  else if (t.dataset.promo) answer(cur.promo + t.dataset.promo);
   else if (t.id === "hint") { cur.no = null; cur.msg = rich(noteOf(cur.g, cur.ply)[3]); renderGame(); }
   else if (t.id === "playLine") playLine();
   else if (t.id === "exitLine") { const b = cur.line.base; cur.line = null; go(b); }
