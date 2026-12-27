@@ -11,6 +11,7 @@ on:
       - '.github/scripts/validate-games.py'
       - 'chess-mixes/**'
       - 'chess-trainer/**'
+      - 'game-review/**'
       - 'index.html'
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - '.github/scripts/validate-games.py'
       - 'chess-mixes/**'
       - 'chess-trainer/**'
+      - 'game-review/**'
       - 'index.html'
   workflow_dispatch:
 
@@ -46,11 +48,14 @@ jobs:
             test -f chess-mixes/index.html
             test -d chess-mixes/mixes
           fi
-      - name: Validate hub and coordinate trainer
+      - name: Validate hub, coordinate trainer and game review
         run: |
           test -f index.html
           if [ -d chess-trainer ]; then
             test -f chess-trainer/index.html
+          fi
+          if [ -d game-review ]; then
+            test -f game-review/index.html
           fi
 
   deploy:
@@ -78,6 +83,9 @@ jobs:
           fi
           if [ -d chess-trainer ]; then
             cp -a chess-trainer _site/
+          fi
+          if [ -d game-review ]; then
+            cp -a game-review _site/
           fi
           cp index.html _site/
           python3 - <<'PY'

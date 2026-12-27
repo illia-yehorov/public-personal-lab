@@ -18,7 +18,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px max(4vw,14px);border-bottom:1px solid var(--line)}
-h1{font-size:22px;line-height:1.1;margin:0}
+h1{font-size:22px;line-height:1.1;margin:0}#hub{font-size:15px;font-weight:400;margin-right:10px;white-space:nowrap}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 select,button,textarea{font:inherit;color:inherit}
 select{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
@@ -56,7 +56,7 @@ main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(
 .cpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
 .ctile{border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:grid;gap:2px}
 .ctile span,.ctile small{color:var(--mute);font-size:14px}.ctile b{font-size:clamp(56px,7vw,88px);line-height:1;font-weight:700;color:var(--mute)}
-.ctile b.goal{color:var(--acc)}.ctile.ok{border-color:var(--good)}.ctile.ok b{color:var(--good)}.ctile.bad{border-color:var(--bad)}.ctile.bad b{color:var(--bad)}
+.ctile b.goal{color:var(--acc)}.ctile.ok{border-color:var(--good)}.ctile.ok b{color:var(--good)}.ctile.bad{border-color:var(--bad)}.ctile small em{font-style:normal;font-weight:700;color:var(--bad)}
 button:disabled{opacity:.4;cursor:default}
 .board.noco .co{display:none}.goal{font-size:1.6em;font-weight:700;color:var(--acc)}
 .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.nav button{display:grid;place-items:center;padding:0}
@@ -114,7 +114,7 @@ button,.sq{touch-action:manipulation}
   body.coord #card .stats{margin-top:8px}body.coord #card .row{margin-top:8px}body.coord #card .row button{min-height:40px}
   body.coord #card .cmeta,body.coord #card .guide{order:1}body.coord #card .cmeta{margin-top:6px}
 }
-@media(max-width:480px){.cfg span{display:none}.ctile small{display:none}.stat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
+@media(max-width:480px){.cfg span{display:none}.ctile.nx small{display:none}.stat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
 /* portrait: board, then the card; the board leaves room for the header and the two tiles */
 @media(pointer:coarse) and (orientation:portrait),(max-width:820px) and (pointer:fine){
   main{grid-template-columns:minmax(0,1fr)}
@@ -140,7 +140,7 @@ button,.sq{touch-action:manipulation}
 </head>
 <body>
 <header>
-  <h1>Тренажёр: свои ошибки</h1>
+  <h1><a id="hub" href="../" hidden>← Все разделы</a> <span id="title">Тренажёр: свои ошибки</span></h1>
   <div class="ctl">
     <select id="kind" aria-label="Что тренируем"><option value="pos">Позиции</option><option value="open">Дебюты</option><option value="coord">Координаты</option></select>
     <select id="who" aria-label="Кто тренируется"><option value="papa">Папа</option><option value="leha">Лёха</option><option value="team">Team</option></select>
@@ -531,8 +531,9 @@ function startCoord() {           // a fresh session: counters to zero, timed mo
 }
 function nextCoord(force) {
   clearTimeout(timer); timer = null;
-  let goal; do goal = rnd(64); while (co.goal != null && !apart(goal, co.goal));
-  Object.assign(co, {goal, done: false, hit: false});
+  const pick = prev => { let g; do g = rnd(64); while (prev != null && !apart(g, prev)); return g; };
+  const goal = co.next != null ? co.next : pick(co.goal);   // the square shown as "Следующее" becomes the target
+  Object.assign(co, {goal, next: pick(goal), done: false, hit: false});
   if (force || co.q >= (+store.cevery || 1)) {
     const np = newPos(); co.kind = np.kind; co.q = 0;
     co.flip = store.side === "rand" ? Math.random() < .5 : store.side === "black";
@@ -612,11 +613,12 @@ function recHtml() {
     ${last.length ? `<p class="meta">Последние у ${{papa: "Папы", leha: "Лёхи", team: "Team"}[store.who]}: ${last.map(r => `${runText(r)} (${new Date(r.date).toLocaleDateString("ru-RU", {day: "numeric", month: "short"})})`).join("; ")}</p>` : ""}
     <p class="meta">${cm().s ? "Меньше время лучше." : "Больше верных лучше, при равенстве меньше промахов."} Рекорды хранятся в этом браузере, отдельно для каждого режима и стороны.</p></details>`;
 }
-// the target and the last click side by side, always the same size, so nothing on the card moves between questions
+// the target (with a wrong click under it) and the next square, always the same size, so nothing on the card moves
 function panelHtml() {
-  const L = co.last, note = !L ? "&nbsp;" : L.ok ? "верно" : "мимо, ищи дальше" + (cm().s ? `, +${cm().p} поле` : "");
-  return `<div class="cpanel"><div class="ctile"><span>Найди поле</span><b class="goal">${sqName(co.goal)}</b><small>&nbsp;</small></div>
-    <div class="ctile ${L ? (L.ok ? "ok" : "bad") : ""}"><span>Ты нажал</span><b>${L ? sqName(L.sq) : "—"}</b><small>${note}</small></div></div>`;
+  const L = co.last && co.last.goal === co.goal ? co.last : null, last = cm().s && co.left <= 1;
+  const note = !L ? "&nbsp;" : L.ok ? "верно" : `мимо: <em>${sqName(L.sq)}</em>${cm().s ? ` (+${cm().p})` : ""}`;
+  return `<div class="cpanel"><div class="ctile ${L ? (L.ok ? "ok" : "bad") : ""}"><span>Найди поле</span><b class="goal">${sqName(co.goal)}</b><small>${note}</small></div>
+    <div class="ctile nx"><span>Следующее</span><b>${last ? "—" : sqName(co.next)}</b><small>${last ? "последнее поле" : "&nbsp;"}</small></div></div>`;
 }
 function renderCoord() {
   const M = cm(), g = sqName(co.goal), side = co.sides || store.side !== "rand" ? (co.flip ? "белые сверху" : "белые снизу") : "белые снизу или сверху";
@@ -757,7 +759,7 @@ $("labels").checked = !!store.labels; $("labels").addEventListener("change", e =
 $("cfg").addEventListener("click", () => $("cfg").setAttribute("aria-expanded", document.querySelector("header").classList.toggle("open")));   // compact layout only
 $("fav").checked = store.favOnly; $("fav").addEventListener("change", e => { store.favOnly = e.target.checked; save(); restart(); });
 if (PUB) {                // only coordinates: no puzzle kinds, no game positions
-  document.title = "Тренажёр: координаты"; document.querySelector("h1").textContent = "Тренажёр: координаты";
+  document.title = "Тренажёр: координаты"; $("title").textContent = "Координаты"; $("hub").hidden = false;
   $("kind").hidden = true;
   for (const v of ["game", "mid"]) $("cpos").querySelector(`option[value="${v}"]`).remove();
   if (!$("cpos").querySelector(`option[value="${store.cpos}"]`)) store.cpos = "mix";
