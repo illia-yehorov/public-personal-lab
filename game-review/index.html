@@ -10,7 +10,9 @@
    IDEA: the game as a story: the board, how the chances swung, and what to do where it went wrong.
    PICTURE: the board, large; beside it the coach's note on this move and the swing chart.
    COLOUR and TYPE: the trainer's tournament green and cream; red/orange/yellow only for mistakes, green for the better move.
-   LAYOUT: list of games first; a game opens board left, notes right; stacked on phones (board first). */
+   LAYOUT: list of games first; a game opens as board, notes, moves side by side; without room for three columns
+   the moves go under the notes; stacked on phones (game line, board, notes, moves).
+   The swing chart keeps one place under the game line; everything that changes with the move goes below it. */
 :root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#16181a);--ink:light-dark(#1d1f21,#e9e8e4);--mute:light-dark(#6b6e72,#9a9ea3);
 --card:light-dark(#ffffff,#202326);--line:light-dark(#e2e0d8,#33373b);--lt:#eeeed2;--dk:#769656;--hl:#f2d65b;--sel:#8fc3ff;
 --good:light-dark(#2f7d32,#7bd07f);--bad:light-dark(#b3261e,#ff8a80);--acc:light-dark(#2f5d8a,#9cc4ee);
@@ -49,9 +51,18 @@ a{color:var(--acc)}
 .mrow .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:14px;font-weight:400}
 .cnt b{font-weight:700}.cnt .b{color:var(--cb)}.cnt .m{color:var(--cm)}
 /* ----- one game ----- */
-#game{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);grid-template-columns:minmax(0,min(600px,calc(100dvh - 200px))) minmax(0,1fr);gap:clamp(14px,2.4vw,30px);padding:clamp(10px,2vw,24px) max(3vw,14px);max-width:1280px;margin:0 auto;align-items:start}
-.who{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;font-size:15px}
-.who b{font-weight:650}.who .clr{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #16181a;margin-right:6px;vertical-align:-1px}
+#game{--bw:min(600px,calc(100dvh - 200px),50vw);display:grid;grid-template-columns:var(--bw) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:12px clamp(14px,2.4vw,30px);padding:clamp(10px,1.4vw,16px) max(3vw,14px);max-width:1280px;margin:0 auto;align-items:start}
+#game>.side{grid-column:1;grid-row:1/4;position:sticky;top:10px}#game>.info,#game>.card,#game>.moves{grid-column:2}
+@media(min-width:1200px){#game{--bw:min(600px,calc(100dvh - 200px),42vw);grid-template-columns:var(--bw) minmax(0,1fr) 232px;grid-template-rows:auto 1fr;column-gap:18px;padding-inline:16px;max-width:1560px}
+  #game .note{font-size:15px;line-height:1.45;padding:8px 12px}#game .eps{margin-top:10px}#game .mv h2{font-size:21px}
+  #game .top{gap:6px}#game .top button{padding:0 11px}#game .top label{font-size:14px;gap:4px}#game .ghead .wd{display:none}
+  #game>.moves{grid-column:3;grid-row:1/3;position:sticky;top:10px;max-height:calc(var(--bw) + 166px)}}   /* as tall as the board with its names and buttons */
+@media(min-width:1200px) and (max-width:1340px){#newer .wd,#older .wd{display:none}}
+.who{display:flex;align-items:center;gap:10px;min-height:30px;font-size:15px}
+.who>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who b{font-weight:650}.who .clr{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--mute);margin-right:6px;vertical-align:-1px}
+/* material: only the difference, as on Lichess: what this player has taken more of */
+.mat{flex:none;display:inline-flex;align-items:center;gap:5px;padding:0 6px;border-radius:6px;background:light-dark(#dde3d0,#8b9a78);color:#1d1f21;font-size:14px;line-height:22px}
+.mat span{display:inline-flex}.mat i{width:20px;height:20px}.mat i+i{margin-left:-8px}
 .wrap{position:relative}
 .board{width:100%;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:6px;overflow:hidden;container-type:inline-size;box-shadow:0 1px 0 var(--line),0 10px 30px rgb(0 0 0/.12);user-select:none;-webkit-user-select:none}
 .sq{position:relative;display:grid;place-items:center}
@@ -80,9 +91,8 @@ a{color:var(--acc)}
 svg.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}.nav button{display:grid;place-items:center;padding:0}
 .jump{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.jump span{font-size:14px;color:var(--mute);text-align:center;min-width:64px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2vw,22px)}
-.ghead{font-size:15px;color:var(--mute);margin:0 0 10px}.ghead b{color:var(--ink);font-weight:650}
-.coach{min-height:150px}
+.card{--pad:clamp(12px,1.4vw,18px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:var(--pad)}
+.ghead{font-size:15px;line-height:1.4;color:var(--mute);margin:6px 0 0}.ghead b{color:var(--ink);font-weight:650}
 .mv{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mv h2{font-size:clamp(20px,2.2vw,26px);line-height:1.2;margin:0;flex:1}
 .chip{font:700 15px/1 system-ui,sans-serif;padding:6px 8px;border-radius:6px;background:light-dark(#ecebe6,#2a2d30);white-space:nowrap}
@@ -94,21 +104,23 @@ svg.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .note p{margin:4px 0}.note h3{font-size:16px;margin:0 0 4px}
 .src{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note.better.act{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.act p{flex:1 1 240px}.act button{min-height:36px;padding:0 10px;font-size:15px}
 .line{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:6px;font-size:15px}
 .line button{min-height:32px;padding:0 6px;border-color:transparent;background:none;font-size:15px}
 .line button[aria-current=true]{background:var(--hl);color:#1d1f21}
 .line .n{color:var(--mute);align-self:center}
 /* swing chart */
-.chart{margin-top:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;height:96px;background:#3a3c3f}
+.pin{position:sticky;top:0;z-index:1;background:var(--card);margin-bottom:4px;padding:var(--pad) 0 8px;margin-top:calc(-1*var(--pad));border-radius:12px 12px 0 0}
+.chart{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;height:96px;background:#3a3c3f}
 .chart svg{display:block;width:100%;height:100%}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:4px;vertical-align:0}
 .eps{margin-top:12px}.eps .row{margin-top:4px;gap:6px}.eps .row button{min-height:34px;padding:0 10px;font-size:14px}
 .eps .row button[aria-current=true]{background:var(--hl);color:#1d1f21}
 /* moves */
-.moves{margin-top:12px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);align-content:start}
+.moves{max-height:300px;overflow:auto;scrollbar-width:thin;background:var(--card);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);align-content:start}
 .moves .n{color:var(--mute);font-size:14px;padding:0 6px;display:flex;align-items:center;justify-content:flex-end;background:light-dark(#f4f3ef,#1c1e20)}
-.moves button{min-height:34px;border:0;border-radius:0;text-align:left;padding:0 8px;background:none;font-size:15px;display:flex;align-items:center;gap:6px}
+.moves button{min-height:34px;border:0;border-radius:0;text-align:left;padding:0 4px 0 7px;background:none;font-size:15px;display:flex;align-items:center;gap:4px}
 .moves button[aria-current=true]{background:var(--hl);color:#1d1f21}
 .moves .bd{min-width:20px;height:20px;font-size:11px;padding:0 3px}
 .moves button.b{color:var(--cb);font-weight:650}.moves button.o{color:light-dark(#6a49ad,#b9a2ee);font-weight:650}.moves button.m,.moves button.e{color:var(--cm);font-weight:650}
@@ -116,16 +128,19 @@ svg.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 details{margin-top:12px;font-size:15px}details summary{cursor:pointer;font-weight:600;min-height:32px}
 details p,details li{margin:4px 0}
 .warn{font-size:14px;color:var(--mute);border-left:3px solid var(--ci);padding-left:8px;margin:8px 0}
-.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.top .sp{flex:1}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top .sp{flex:1}.nr{display:none}
 .empty{font-size:18px;padding:20px 0}
-@media(max-width:860px){#game{grid-template-columns:minmax(0,1fr)!important}#game>section:first-child{max-width:min(600px,calc(100vh - 150px));max-width:min(600px,calc(100dvh - 150px));width:100%;margin:0 auto}
+@media(max-width:860px){#game{grid-template-columns:minmax(0,1fr)!important;gap:8px}#game>.side,#game>.info,#game>.card,#game>.moves{grid-area:auto}
+  #game>.side{position:static;max-width:min(600px,calc(100vh - 150px));max-width:min(600px,calc(100dvh - 150px));width:100%;margin:0 auto}
+  .pin{position:static}.chart{height:64px}.top{gap:4px}.top button{padding:0 10px}.top label{font-size:14px;gap:3px}.ghead{font-size:14px}.wd,.ghead .names{display:none}.nr{display:inline}
+  .who{min-height:24px}.nav{margin-top:4px}
   .grow{grid-template-columns:72px minmax(0,1fr);}.grow .r{grid-column:1/3;justify-content:flex-start}}
 @media(pointer:coarse),(max-width:860px){header{padding:8px 12px}h1{font-size:18px}.moves{max-height:220px}}
 </style>
 </head>
 <body>
-<header>
+<header id="head">
   <h1><a id="hub" href="../" hidden>← Все разделы</a> Разбор партий</h1>
   <div class="ctl" id="filters">
     <div class="seg" id="view" role="group" aria-label="Что показать"></div>
@@ -145,7 +160,18 @@ details p,details li{margin:4px 0}
   <div class="games" id="games"></div>
 </main>
 <main id="game" hidden>
-  <section>
+  <section class="info">
+    <div class="top">
+      <button type="button" id="back"></button>
+      <button type="button" id="newer" aria-label="Партия новее" title="Партия новее ([)">‹<span class="wd"> Новее</span></button>
+      <button type="button" id="older" aria-label="Партия старее" title="Партия старее (])"><span class="wd">Старее </span>›</button>
+      <span class="sp"></span>
+      <label class="chk" title="На ошибке доска остаётся до хода: найди ход лучше и сделай его на доске"><input type="checkbox" id="think"> Сначала подумай</label>
+    </div>
+    <p class="ghead" id="feedHead"></p>
+    <p class="ghead" id="ghead"></p>
+  </section>
+  <section class="side">
     <div class="who" id="topName"></div>
     <div class="wrap"><div class="board" id="board" role="img" aria-label="Доска"></div><svg class="ov" id="ov" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
     <div class="who" id="botName"></div>
@@ -162,22 +188,13 @@ details p,details li{margin:4px 0}
     </div>
   </section>
   <section class="card">
-    <div class="top">
-      <button type="button" id="back">← Все партии</button>
-      <button type="button" id="newer" title="Партия новее ([)">‹ Новее</button>
-      <button type="button" id="older" title="Партия старее (])">Старее ›</button>
-      <span class="sp"></span>
-      <label class="chk" title="На ошибке доска остаётся до хода: найди ход лучше и сделай его на доске"><input type="checkbox" id="think"> Сначала подумай</label>
-    </div>
-    <p class="ghead" id="feedHead"></p>
-    <p class="ghead" id="ghead"></p>
+    <div class="pin"><div class="chart" id="chart" title="Кто выигрывает: белое — перевес белых, тёмное — чёрных. Нажми, чтобы перейти к ходу"></div></div>
     <div class="coach" id="coach" aria-live="polite"></div>
-    <div class="chart" id="chart" title="Кто выигрывает: белое — перевес белых, тёмное — чёрных. Нажми, чтобы перейти к ходу"></div>
-    <div class="legend"><span><i style="background:var(--cb)"></i>зевок</span><span><i style="background:var(--cm)"></i>ошибка</span><span><i style="background:var(--ci)"></i>неточность</span><span><i style="background:var(--co)"></i>упущенный шанс</span><span><i style="background:var(--cB)"></i>хорошая находка</span></div>
     <div class="eps" id="eps"></div>
-    <div class="moves" id="moves" role="list" aria-label="Ходы партии"></div>
+    <div class="legend"><span><i style="background:var(--cb)"></i>зевок</span><span><i style="background:var(--cm)"></i>ошибка</span><span><i style="background:var(--ci)"></i>неточность</span><span><i style="background:var(--co)"></i>упущенный шанс</span><span><i style="background:var(--cB)"></i>хорошая находка</span></div>
     <div id="extra"></div>
   </section>
+  <div class="moves" id="moves" role="list" aria-label="Ходы партии"></div>
 </main>
 <script>
 {
@@ -285,6 +302,22 @@ function targets(b, i, prev) {
     }
   }
   return out;
+}
+const WORTH = {q: 9, r: 5, b: 3, n: 3, p: 1}, WORD = {q: "ферзь", r: "ладья", b: "слон", n: "конь", p: "пешка"};
+function material(b, color) {   // what this side has more of on the board, drawn as the enemy pieces it took; "+N" for the side ahead
+  const own = color === "white" ? 1 : -1;
+  let icons = "", total = 0;
+  const words = [];
+  for (const t of "qrbnp") {
+    const d = own * (b.filter(p => p === t.toUpperCase()).length - b.filter(p => p === t).length);
+    total += d * WORTH[t];
+    if (d <= 0) continue;
+    icons += `<span>${`<i class="pc ${color === "white" ? "b" : "w"}${t}"></i>`.repeat(d)}</span>`;
+    words.push(WORD[t] + (d > 1 ? " ×" + d : ""));
+  }
+  if (!icons) return "";
+  const text = `Больше у этой стороны: ${words.join(", ")}${total > 0 ? `. Перевес +${total}` : ""}`;
+  return `<span class="mat" role="img" aria-label="${text}" title="${text}">${icons}${total > 0 ? `<b>+${total}</b>` : ""}</span>`;
 }
 const xy = (i, flip) => { const f = i % 8, r = Math.floor(i / 8); return flip ? [7 - f + .5, r + .5] : [f + .5, 7 - r + .5]; };
 function arrow(uci, flip, color, op) {
@@ -447,11 +480,11 @@ function openGame(id, ply, side) {   // side: whose moment this is when it comes
   const color = side || focusColor(g), own = side ? [side] : ownColors(g);
   cur = {g, uci, san: g.san.split(" "), best: g.best.split(" "), bestSan: g.best_san.split(" "), pos, n: uci.length,
     ply: Math.max(0, Math.min(uci.length, ply || 0)), flip: color === "black", color, own, moments: momentsOf(g, own), line: null, reveal: new Set(), sel: null, no: null, msg: "", promo: ""};
-  $("list").hidden = true; $("game").hidden = false; $("filters").hidden = true;
+  $("list").hidden = true; $("game").hidden = false; $("head").hidden = true;
   renderHead(); renderMoves(); renderGame(); window.scrollTo(0, 0);
 }
 function showList() {
-  cur = null; $("game").hidden = true; $("list").hidden = false; $("filters").hidden = false;
+  cur = null; $("game").hidden = true; $("list").hidden = false; $("head").hidden = false;
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   renderList();
 }
@@ -473,16 +506,16 @@ function otherGame(d) {
 function renderHead() {
   const g = cur.g;
   const site = g.url.includes("lichess") ? "Lichess" : "Chess.com", end = g.end;
-  $("ghead").innerHTML = `<b>${esc(sideName(g.white))} — ${esc(sideName(g.black))}</b>, ${esc(g.result.replace("1/2-1/2", "½–½"))}` +
+  $("ghead").innerHTML = `<span class="names"><b>${esc(sideName(g.white))} — ${esc(sideName(g.black))}</b>, </span>${esc(g.result.replace("1/2-1/2", "½–½"))}` +
     `${end ? " (" + esc(end) + ")" : ""}. ${esc(TC[g.tc] || g.tc)}${g.ctl ? " " + esc(g.ctl) : ""}, ${fmtDate(g.date)}. ` +
-    `${esc(g.opening)}${g.url ? `. <a href="${esc(g.url)}" target="_blank" rel="noopener">Открыть на ${site}</a>` : ""}`;
+    `${esc(g.opening)}${g.url ? `. <a href="${esc(g.url)}" target="_blank" rel="noopener"><span class="wd">Открыть на </span>${site}</a>` : ""}`;
   let extra = "";
   if (g.scope === "takebacks") extra += `<p class="warn">Партия Папы и Лёхи на Lichess, где можно отменять ходы: отменённые ошибки в запись не попали.</p>`;
   $("extra").innerHTML = extra;
   const list = neighbours(), at = list.indexOf(g);
   $("newer").hidden = $("older").hidden = !!feed;
   $("newer").disabled = at <= 0; $("older").disabled = at < 0 || at >= list.length - 1;
-  $("back").textContent = feed ? "← К подборке" : "← Все партии";
+  $("back").innerHTML = feed ? `← <span class="wd">К подборке</span><span class="nr">Подборка</span>` : `← <span class="wd">Все партии</span><span class="nr">Партии</span>`;
   $("feedHead").hidden = !feed;
   if (feed) $("feedHead").textContent = `Подборка: ${feed.label}`;
 }
@@ -549,10 +582,12 @@ function coachText() {
   const what = missed ? CLS.o[1] : CLS[c] ? CLS[c][1] : (loss !== null && loss < 3 ? "хороший ход" : "нормальный ход");
   let h = `<div class="mv"><h2>${label}${moveNo(k)} ${esc(san)} — ${esc(what)}</h2>${evChip}</div>`;
   if (cur.msg) h += `<div class="note better"><p>${cur.msg}</p></div>`;
+  let lineBtn = g.lines[k] ? `<button type="button" id="playLine">▶ Лучшая линия</button>` : "";
   const best = cur.best[k - 1], bestSan = cur.bestSan[k - 1];
   if ("bmieo".includes(c) && best !== "-" && best !== cur.uci[k - 1]) {
-    h += `<div class="note better"><p><b>Лучше было ${esc(bestSan)}</b> (зелёная стрелка)${loss !== null && loss >= 1 ? `. Этим ходом ${esc(who)} теряет ${Math.round(loss)}% шансов` : ""}.` +
-      ` Оценка до хода: ${esc(evalText(g.ev_before[k - 1]))}, после: ${esc(evalText(ev))}.</p></div>`;
+    h += `<div class="note better act"><p><b>Лучше было ${esc(bestSan)}</b> (зелёная стрелка)${loss !== null && loss >= 1 ? `. Этим ходом ${esc(who)} теряет ${Math.round(loss)}% шансов` : ""}.` +
+      ` Оценка до хода: ${esc(evalText(g.ev_before[k - 1]))}, после: ${esc(evalText(ev))}.</p>${lineBtn}</div>`;
+    lineBtn = "";
   } else if (c !== "B" && best !== "-" && best !== cur.uci[k - 1]) {
     h += `<p class="mute">Движок предпочёл бы ${esc(bestSan)}.</p>`;
   }
@@ -563,7 +598,7 @@ function coachText() {
       `<p>${rich(ge[2])}</p>${ge[3] ? `<p><b>${/\?\s*$/.test(ge[3]) ? "Вопрос себе." : "Принцип."}</b> ${rich(ge[3])}</p>` : ""}` +
       `${ge[5].length ? `<p>${ge[5].map(t => `<span class="tag">${esc(DATA.themes[t] || t)}</span>`).join(" ")}</p>` : ""}</div>`;
   }
-  if (g.lines[k]) h += `<div class="row"><button type="button" id="playLine">▶ Лучшая линия</button></div>`;
+  if (lineBtn) h += `<div class="row">${lineBtn}</div>`;
   return h;
 }
 function renderEpisodes() {      // GPT's episodes: a button for each, and the text of the one the board is in
@@ -654,14 +689,14 @@ function renderGame() {
   $("board").classList.toggle("ask", !!ask);
   $("ov").innerHTML = svg;
   const top = flip ? "white" : "black", bot = flip ? "black" : "white";
-  const nameRow = c => `<span><span class="clr" style="background:${c === "white" ? "#fff" : "#16181a"}"></span><b>${esc(g[c].name)}</b>${g[c].rating ? " (" + g[c].rating + ")" : ""}</span>`;
+  const nameRow = c => `<span><span class="clr" style="background:${c === "white" ? "#fff" : "#16181a"}"></span><b>${esc(g[c].name)}</b>${g[c].rating ? " (" + g[c].rating + ")" : ""}</span>${material(pos, c)}`;
   $("topName").innerHTML = nameRow(top); $("botName").innerHTML = nameRow(bot);
   $("coach").innerHTML = coachText();
   renderEpisodes(); renderJump();
   document.querySelectorAll("#moves button").forEach(b => b.setAttribute("aria-current", String(+b.dataset.ply === (cur.line ? cur.line.base : k))));
   const curBtn = document.querySelector('#moves button[aria-current="true"]'), box = $("moves");
   if (curBtn) {
-    const t = curBtn.offsetTop - box.offsetTop;
+    const t = curBtn.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
     if (t < box.scrollTop || t > box.scrollTop + box.clientHeight - curBtn.offsetHeight) box.scrollTop = t - box.clientHeight / 2;
   } else box.scrollTop = 0;
   const nav = q => document.querySelector(`[data-nav="${q}"]`);
