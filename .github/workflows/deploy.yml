@@ -11,6 +11,7 @@ on:
       - '.github/scripts/validate-games.py'
       - 'chess-mixes/**'
       - 'chess-trainer/**'
+      - 'chess-openings/**'
       - 'game-review/**'
       - 'index.html'
   push:
@@ -23,6 +24,7 @@ on:
       - '.github/scripts/validate-games.py'
       - 'chess-mixes/**'
       - 'chess-trainer/**'
+      - 'chess-openings/**'
       - 'game-review/**'
       - 'index.html'
   workflow_dispatch:
@@ -48,11 +50,14 @@ jobs:
             test -f chess-mixes/index.html
             test -d chess-mixes/mixes
           fi
-      - name: Validate hub, coordinate trainer and game review
+      - name: Validate hub, trainers and game review
         run: |
           test -f index.html
           if [ -d chess-trainer ]; then
             test -f chess-trainer/index.html
+          fi
+          if [ -d chess-openings ]; then
+            test -f chess-openings/index.html
           fi
           if [ -d game-review ]; then
             test -f game-review/index.html
@@ -83,6 +88,9 @@ jobs:
           fi
           if [ -d chess-trainer ]; then
             cp -a chess-trainer _site/
+          fi
+          if [ -d chess-openings ]; then
+            cp -a chess-openings _site/
           fi
           if [ -d game-review ]; then
             cp -a game-review _site/
