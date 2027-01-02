@@ -13,6 +13,7 @@ on:
       - 'chess-trainer/**'
       - 'chess-openings/**'
       - 'game-review/**'
+      - 'chess-stats/**'
       - 'index.html'
   push:
     branches: [main]
@@ -26,6 +27,7 @@ on:
       - 'chess-trainer/**'
       - 'chess-openings/**'
       - 'game-review/**'
+      - 'chess-stats/**'
       - 'index.html'
   workflow_dispatch:
 
@@ -62,6 +64,9 @@ jobs:
           if [ -d game-review ]; then
             test -f game-review/index.html
           fi
+          if [ -d chess-stats ]; then
+            test -f chess-stats/index.html
+          fi
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -94,6 +99,9 @@ jobs:
           fi
           if [ -d game-review ]; then
             cp -a game-review _site/
+          fi
+          if [ -d chess-stats ]; then
+            cp -a chess-stats _site/
           fi
           cp index.html _site/
           python3 - <<'PY'
