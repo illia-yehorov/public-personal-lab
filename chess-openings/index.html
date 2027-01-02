@@ -49,8 +49,9 @@ main{display:grid;grid-template-columns:minmax(0,min(600px,calc(100vh - 225px)))
 .co{position:absolute;font:600 2.1cqw/1 system-ui,sans-serif;pointer-events:none}
 .co.f{right:4%;bottom:4%}.co.r{left:4%;top:4%}.sq.l .co{color:#5c7a40}.sq.d .co{color:var(--lt)}
 svg.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-svg.ov g{cursor:pointer;pointer-events:all}svg.ov g:hover polygon,svg.ov g.hot polygon{fill-opacity:1;stroke:#fff;stroke-width:.04}
-svg.ov.off g{pointer-events:none;opacity:.25}
+/* not "all" for an arrow: that also catches its invisible outline, a whole square wide, and the neighbour plays */
+svg.ov polygon{cursor:pointer;pointer-events:fill}svg.ov line{cursor:pointer;pointer-events:stroke}svg.ov g.hot polygon{fill-opacity:1;stroke:#fff;stroke-width:.04}
+svg.ov.off *{pointer-events:none}svg.ov.off g{opacity:.25}
 .nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.nav button{padding:0;font-size:20px;line-height:1}
 .path{margin-top:8px;max-height:60px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-wrap:wrap;gap:0 2px;font-size:15px;color:var(--mute)}
 .path button,.ln button{border:0;background:none;min-height:30px;padding:0 5px;border-radius:5px}.path button:hover,.ln button:hover{background:var(--soft)}
@@ -297,7 +298,7 @@ function arrow(u, c, back) {
   const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, px = -uy, py = ux, w = back ? .07 : .1, hw = back ? .2 : .26;
   const sx = x1 + ux * .28, sy = y1 + uy * .28, hx = x2 - ux * .44, hy = y2 - uy * .44;
   const pts = [[sx + px * w, sy + py * w], [hx + px * w, hy + py * w], [hx + px * hw, hy + py * hw], [x2 - ux * .1, y2 - uy * .1], [hx - px * hw, hy - py * hw], [hx - px * w, hy - py * w], [sx - px * w, sy - py * w]];
-  const hit = `<line x1="${sx}" y1="${sy}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width=".42" stroke-linecap="round"/>`;
+  const hit = `<line x1="${x1 + ux * .49}" y1="${y1 + uy * .49}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width=".42" stroke-linecap="round"/>`;
   return `<g data-u="${u}"${hot === u ? ' class="hot"' : ""}>${hit}<polygon points="${pts.map(p => p.map(v => v.toFixed(3)).join()).join(" ")}" fill="${COL[c]}" fill-opacity=".8"/></g>`;
 }
 const len = u => Math.hypot(u.charCodeAt(0) - u.charCodeAt(2), u[1] - u[3]);      // short arrows lie on top, or long ones hide them
@@ -308,6 +309,17 @@ function drawArrows() {
     else if (mine() && hint > 1) h = arrow(main().u, "g");
   }
   $("ov").innerHTML = h; $("ov").classList.toggle("off", sel >= 0);
+}
+function arrowsAt(e) {                                                          // arrows under the pointer, the one it is meant for first
+  const all = document.elementsFromPoint(e.clientX, e.clientY).filter(x => x.parentNode.parentNode === $("ov")), r = $("ov").getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 8, y = (e.clientY - r.top) / r.height * 8, far = new Map();
+  for (const t of all) {                                                        // distance to the middle of the arrow; what is drawn beats the free zone around it
+    const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map(k => +t.parentNode.firstChild.getAttribute(k)), dx = x2 - x1, dy = y2 - y1;
+    const at = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy))), d = Math.hypot(x - x1 - at * dx, y - y1 - at * dy);
+    const u = t.parentNode.dataset.u, v = +d.toFixed(2) + (t.tagName === "line" ? 1 : 0);
+    if (!(far.get(u) <= v)) far.set(u, v);
+  }
+  return [...far].sort((a, b) => a[1] - b[1]).map(a => a[0]);                    // equal (one arrow along another): the top one stays first
 }
 const moves = () => look || miss ? [] : mine() ? (N().m || []).map(m => m.u).concat(Object.keys(N().o || {})) : mode === "learn" ? (N().m || []).map(m => m.u) : [];
 
@@ -404,15 +416,18 @@ const ACT = {
   hint() { hint++; clean = false; draw(); }, another() { newTarget(); },
   unseen() { const i = G.leaves.find(i => !done(i)); if (i === undefined) return go(0, []); const way = wayTo(i); let k = way.length; while (k > 1 && !(!mine(G.nodes[way[k - 1].n]) && G.nodes[way[k - 1].n].m.length > 1)) k--; go(way[k - 1].m.to, way.slice(0, k)); },
 };
+let press = "";                                                                // the arrow under the press plays, if the pointer is still on it at the release
+document.addEventListener("pointerdown", e => { press = e.button ? "" : arrowsAt(e)[0] || ""; }, true);
 document.addEventListener("click", e => {
+  if ($("ov").contains(e.target)) { if (press && arrowsAt(e).includes(press)) tryMove(press); return; }
   const t = e.target.closest("[data-act],[data-u],[data-at],[data-p],[data-c],[data-mode],[data-g]"); if (!t) return; const d = t.dataset;
   if (d.act) ACT[d.act](); else if (d.u) tryMove(d.u); else if (d.at) { look.at = +d.at; draw(); }
   else if (d.p) { const i = +d.p; go(i < path.length ? path[i].n : node, path.slice(0, i)); }
   else if (d.c) { const c = G.chapters[chap = +d.c]; mode === "train" ? newTarget(c) : go(c.s); }
   else if (d.mode && d.mode !== mode) setMode(d.mode); else if (d.g && d.g !== G.key) { setGambit(d.g); $("sides").querySelector("[aria-pressed=true]").focus(); }
 });
-const warm = e => { const u = e.target.closest?.("[data-u]")?.dataset.u || ""; if (u === hot) return; hot = u; for (const x of document.querySelectorAll("[data-u]")) x.classList.toggle("hot", x.dataset.u === u); };
-document.addEventListener("pointerover", warm);
+const warm = e => { const u = $("ov").contains(e.target) ? arrowsAt(e)[0] || "" : e.target.closest?.("[data-u]")?.dataset.u || ""; if (u === hot) return; hot = u; for (const x of document.querySelectorAll("[data-u]")) x.classList.toggle("hot", x.dataset.u === u); };
+document.addEventListener("pointerover", warm); $("ov").addEventListener("pointermove", warm);
 $("n-start").onclick = () => mode === "train" ? newTarget() : go(0, []); $("n-back").onclick = back; $("n-next").onclick = next; $("n-undo").onclick = undo;
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target === $("opening")) return;
