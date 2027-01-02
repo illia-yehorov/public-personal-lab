@@ -60,6 +60,7 @@ main{display:grid;grid-template-columns:minmax(0,min(620px,calc(100dvh - 190px))
 .pips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center}
 .pips i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);font:700 12px/16px system-ui;text-align:center;color:#fff}
 .pips i.ok{background:var(--g);border-color:var(--g);color:#fff}.pips i.no{background:var(--r);border-color:var(--r);color:#fff}.pips i.now{border-color:var(--ink)}
+.count{margin:14px 0 0!important}.sizes{margin-top:6px}.sizes button{flex:1 1 auto;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.tags span{border-radius:6px;padding:2px 10px;background:var(--soft);font-size:15px}.tags .key{background:var(--acc);color:light-dark(#fff,#0d1b29);font-weight:600;font-size:17px}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;min-height:32px}.guide{white-space:pre-line;margin:6px 0 0}
@@ -80,7 +81,7 @@ aside{display:flex;flex-direction:column;max-height:calc(100dvh - 105px)}.scroll
 <header>
   <h1><a id="hub" href="../" hidden>← Все разделы</a> Солянки на доске</h1>
   <select id="mix" aria-label="Солянка"></select>
-  <div class="seg" id="users" role="group" aria-label="Кто решает"><button data-user="papa">Папа</button><button data-user="leha">Лёха</button></div>
+  <div class="seg" id="users" role="group" aria-label="Кто решает"><button data-user="papa">Папа</button><button data-user="leha">Лёха</button><button data-user="team">Вместе</button></div>
   <label class="check"><input type="checkbox" id="coords"> Координаты</label>
   <button id="sync-open">Сохранение</button>
 </header>
@@ -777,7 +778,7 @@ async function syncAttempts({ repo, device, state, attempts, fetch: load = fetch
 }
 
 const GUIDES = {"1-basic": "Что у соперника без защиты? Найди шах или двойной удар. Как он ответит?\n\nПроверь связки и сквозные удары. Перед взятием досчитай обмен до конца. Кто возьмёт последним и что останется на доске?", "2-deflection-attraction": "Какой ход хочется сыграть? Что ему мешает? Как убрать помеху?\n\nПопробуй отвлечь защитника, перекрыть ему линию или завлечь короля на нужное поле. Если мешает своя фигура, куда она может уйти с угрозой? При жертве проверь и отказ от неё.", "5-defense": "Чем грозит соперник? Как защититься? Что после моего хода останется без защиты?\n\nПроверь шахи, взятия и вилки. Сравни отход, защиту другой фигурой и встречное нападение. Если угрозы нет, ищи слабые места у соперника.", "6-threats-and-conversion": "Что мне грозит? В чём мой перевес? Как его сохранить после лучшего ответа соперника?\n\nПеред взятием проверь промежуточный шах, мат по последней горизонтали и превращение пешки. После размена пересчитай материал и проверь, чья проходная быстрее.", "7-defense-counterplay": "Чем грозит соперник? Можно ли защититься с ответной угрозой? Как он ответит на мой ход?\n\nДай сопернику мысленно ещё один ход. Что он сыграет? Если прямой угрозы нет, ищи свою.\n\nСравни простую защиту с промежуточным шахом, взятием или тихим ходом. Если контригры нет, достаточно надёжной защиты.\n\nМысленно переставь фигуру. Что она перестанет защищать? После решения объясни, почему первый ход работает.", "8-defense-counterplay": "Чем грозит соперник? Можно ли защититься с ответной угрозой? Как он ответит на мой ход?\n\nДай сопернику мысленно ещё один ход. Что он сыграет? Если прямой угрозы нет, ищи свою.\n\nСравни простую защиту с промежуточным шахом, взятием или тихим ходом. Если контригры нет, достаточно надёжной защиты.\n\nМысленно переставь фигуру. Что она перестанет защищать? После решения объясни, почему первый ход работает."};                                                 // mix id -> what to ask yourself, from the configs
-const REPO = "illia-yehorov/chess-progress", KEY = "claude-puzzles-v1", BATCH = 10;
+const REPO = "illia-yehorov/chess-progress", KEY = "claude-puzzles-v1", BATCH = 10, SIZES = [BATCH, 5, 15, 1];   // as in the mixes; the first one is the main button
 const SITE = "https://illia-yehorov.github.io/public-personal-lab/", MIXES = location.protocol === "file:" ? SITE + "chess-mixes/data/" : "../chess-mixes/data/";
 const NAMES = { mate: "Мат", mateIn1: "Мат в 1 ход", mateIn2: "Мат в 2 хода", mateIn3: "Мат в 3 хода", mateIn4: "Мат в 4 хода", fork: "Вилка", pin: "Связка", skewer: "Сквозной удар", hangingPiece: "Незащищённая фигура",
   capturingDefender: "Уничтожение защитника", discoveredAttack: "Вскрытое нападение", discoveredCheck: "Вскрытый шах", doubleCheck: "Двойной шах", trappedPiece: "Пойманная фигура", backRankMate: "Мат по последней горизонтали",
@@ -791,23 +792,24 @@ const makeId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { store = {}; }
 store.device ||= makeId().slice(0, 6); store.attempts ||= []; store.picked ||= {}; store.sync ||= { key: "", seen: {}, sent: {} };
-store.user = store.user === "leha" ? "leha" : "papa"; store.days ??= 30;
+store.user = ["papa", "leha"].includes(store.player) ? store.player : "team";   // together, until somebody is chosen
+ store.days ??= 30;
 let full = false;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); full = false; } catch { full = true; } };
 const mixes = new Map();                                                       // loaded mixes by id
 let catalog = [], failed = "";
 
 // ----- choosing puzzles: the engine of the mixes, unchanged -----
-function planBatch(data) {
+function planBatch(data, size) {
   const engine = createMixEngine(data), selectedThemes = new Set(engine.themes), globalFilters = engine.defaultFilters(), themeOverrides = {};
   const { filteredPools } = engine.filterPools(globalFilters, themeOverrides, selectedThemes), slot = `${store.user}:${data.mixId}`, old = store.picked[slot] || {};
   const used = new Set(old.used);
   for (const a of store.attempts) if (a.user === store.user) used.add(a.puzzle);   // also what was solved on another device
   // A theme with a handful of puzzles of one length would repeat them for ever (3 forks in one move), so it uses its other lengths
-  const fresh = (theme, n) => filteredPools[theme][n].filter(id => !used.has(id)).length >= BATCH;
+  const fresh = (theme, n) => filteredPools[theme][n].filter(id => !used.has(id)).length >= Math.max(...SIZES);
   for (const theme of engine.themes) { const good = engine.allMoves.filter(n => fresh(theme, n)); if (good.length) for (const n of engine.allMoves) if (!good.includes(n)) filteredPools[theme][n] = []; }
   const state = { selectedThemes, filteredPools, globalFilters, themeOverrides }, moves = engine.moveBalance(state, old.moves), themes = engine.themeBalance(state, old.themes);
-  const pick = engine.selection({ ...state, activeMoveCounts: moves.activeMoveCounts, themeUsage: themes.counts, used }), plan = pick.planBatch(BATCH, moves.counts);
+  const pick = engine.selection({ ...state, activeMoveCounts: moves.activeMoveCounts, themeUsage: themes.counts, used }), plan = pick.planBatch(size, moves.counts);
   for (let i = 0; i < plan.order.length; i++) { const c = pick.nextCandidate(plan, i, moves.counts); if (c) { plan.assignments[i] = c.theme; plan.approved[i] = c; } }
   const chosen = engine.recordApproved({ approved: plan.approved, order: plan.order, pools: filteredPools, used, moveUsage: moves.counts, themeUsage: themes.counts });
   const solved = new Set(store.attempts.filter(a => a.user === store.user).map(a => a.puzzle));
@@ -848,7 +850,7 @@ function finish(gaveUp = false) {
   p.seconds = Math.min(3600, Math.round((Date.now() - clock) / 1000));
   store.attempts.push({ id: makeId(), user: run.user, puzzle: p.id, mix: p.mix, theme: p.theme, themes: p.themes, rating: p.rating, ok: p.ok, wrong: p.wrong, hints: p.hints, gaveUp, seconds: p.seconds,
     at: new Date().toISOString(), device: store.device, repeat: run.repeat, ...(p.ok ? {} : { fen: p.fen, moves: p.moves }) });
-  save(); syncLater(run.list.every(isDone) ? 500 : 20000); draw();
+  save(); syncLater(run.list.every(isDone) && !single() ? 500 : 20000); draw();
 }
 function giveUp() {
   const p = now(); clearTimeout(timer); bad = null; sel = -1; note = ""; finish(true); busy = true;
@@ -881,10 +883,11 @@ function drawBoard() {
 }
 const btn = (act, label, cls = "") => `<button data-act="${act}" class="${cls}">${label}</button>`;
 const days = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "задача" : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? "задачи" : "задач"}`;
-const pips = () => `<div class="pips">${run.list.map((p, i) => `<i class="${isDone(p) ? p.ok ? "ok" : "no" : ""}${i === at && !run.over ? " now" : ""}" title="Задача ${i + 1}">${isDone(p) ? p.ok ? "✓" : "✗" : ""}</i>`).join("")}<span class="mute">${run.repeat ? "повтор ошибок" : ""}</span></div>`;
+const single = () => run.list.length === 1 && !run.repeat;                     // one puzzle after another, without a set
+const pips = () => single() ? "" : `<div class="pips">${run.list.map((p, i) => `<i class="${isDone(p) ? p.ok ? "ok" : "no" : ""}${i === at && !run.over ? " now" : ""}" title="Задача ${i + 1}">${isDone(p) ? p.ok ? "✓" : "✗" : ""}</i>`).join("")}<span class="mute">${run.repeat ? "повтор ошибок" : ""}</span></div>`;
 function choices(cls = "main") {
   const due = dueNow(store.attempts, store.user).length, ready = mixes.has(store.mix);
-  return `<div class="row"><button data-act="batch" class="${cls}"${ready ? "" : " disabled"}>${run ? "Ещё" : "Начать:"} ${days(BATCH)}</button>${due ? btn("again", `Повторить ошибки: ${Math.min(due, BATCH)}`) : ""}</div>`;
+  return `<p class="mute count">${run ? "Ещё задачи:" : "Сколько задач решаем?"}</p><div class="row sizes">${SIZES.map((n, i) => `<button data-size="${n}" class="${i ? "" : cls}"${ready ? "" : " disabled"}>${n === 1 ? "Одна задача" : days(n)}</button>`).join("")}</div>${due ? `<div class="row">${btn("again", `Повторить ошибки: ${Math.min(due, BATCH)}`)}</div>` : ""}`;
 }
 function drawCard() {
   const p = now(); let h = "";
@@ -898,7 +901,7 @@ function drawCard() {
   } else if (isDone(p)) {
     const more = p.themes.filter(t => t !== p.theme && NAMES[t]);
     h = pips() + `<h2 class="${p.ok ? "ok" : "no"}">${p.ok ? "Верно, с первой попытки" : p.gaveUp ? "Вот решение" : "Решено, но не сразу"}</h2><p>Тема:</p><div class="tags"><span class="key">${esc(themeName(p.theme))}</span>${more.map(t => `<span>${esc(themeName(t))}</span>`).join("")}</div>` +
-      `<p class="mute">${p.ok ? "" : "Задача вернётся завтра. "}Рейтинг ${p.rating}. <a href="https://lichess.org/training/${esc(p.id)}" target="_blank" rel="noopener">Открыть на Lichess</a></p><div class="row">${btn("next", run.list.every(isDone) ? "Итог" : "Следующая задача", "main")}</div>`;
+      `<p class="mute">${p.ok ? "" : "Задача вернётся завтра. "}Рейтинг ${p.rating}. <a href="https://lichess.org/training/${esc(p.id)}" target="_blank" rel="noopener">Открыть на Lichess</a></p><div class="row">${single() && mixes.has(store.mix) ? btn("one", "Следующая задача", "main") + btn("end", "Закончить") : btn("next", run.list.every(isDone) ? "Итог" : "Следующая задача", "main")}</div>`;
   } else {
     h = pips() + `<h2>${solver() === "w" ? "Ход белых" : "Ход чёрных"}</h2>` + (note ? `<p class="no"><b>${esc(note)}</b> не подходит. Ищи дальше.</p>` : `<p>${hint ? "Ходит отмеченная фигура." : frames.length > 3 ? "Верно. Что дальше?" : "Найди лучший ход."}</p>`) +
       `<div class="row">${btn("hint", "Подсказка")}${btn("give", "Показать решение")}${p.wrong?.length || p.hints ? "" : btn("skip", "Пропустить")}</div>`;
@@ -943,18 +946,18 @@ function setKey(key) { store.sync = { key, seen: {}, sent: {} }; trouble = ""; s
 
 // ----- actions -----
 const ACT = {
-  batch() { start(planBatch(mixes.get(store.mix))); }, next: nextPuzzle, give: giveUp, reload: () => boot(),
+  next: nextPuzzle, one() { start(planBatch(mixes.get(store.mix), 1)); }, end() { run = store.run = null; frames = []; save(); draw(); }, give: giveUp, reload: () => boot(),
   again() { start(dueNow(store.attempts, store.user).slice(0, BATCH).map(a => ({ id: a.puzzle, mix: a.mix, theme: a.theme, fen: a.fen, moves: a.moves, rating: a.rating, themes: a.themes })), true); },
   hint() { if (!live()) return; if (!hint) now().hints++; hint = true; note = ""; save(); draw(); },
-  skip() { clearTimeout(timer); run.list.splice(at, 1); if (!run.list.length) { run = store.run = null; frames = []; busy = false; save(); return draw(); } at--; nextPuzzle(); save(); },   // not tried: leaves no trace in the results
+  skip() { clearTimeout(timer); if (single() && mixes.has(store.mix)) return ACT.one(); run.list.splice(at, 1); if (!run.list.length) { run = store.run = null; frames = []; busy = false; save(); return draw(); } at--; nextPuzzle(); save(); },   // not tried: leaves no trace in the results
   "sync-now"() { syncNow(); drawSync(); }, "sync-close"() { $("sync").close(); }, "sync-off"() { store.sync = { key: "", seen: {}, sent: {} }; trouble = ""; save(); syncLabel(); drawSync(); },
   async "sync-link"() { const b = document.querySelector("[data-act=sync-link]"); try { await navigator.clipboard.writeText(location.href.split("#")[0] + "#key=" + store.sync.key); b.textContent = "Скопировано"; } catch { b.textContent = "Не удалось скопировать"; } },
 };
 const look = i => { if (run && !bad && i >= 0 && i < frames.length) { view = i; sel = -1; draw(); } };
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-act],[data-view],[data-user],[data-days],[data-promo]"); if (!t) return; const d = t.dataset;
-  if (d.act) ACT[d.act](); else if (d.view) look(+d.view); else if (d.promo) { $("promo").hidden = true; if (live()) tryMove(d.promo); } else if (d.days) { store.days = +d.days; save(); drawStats(); }
-  else if (d.user && d.user !== store.user) { clearTimeout(timer); store.user = d.user; run = store.run = null; frames = []; busy = false; sel = -1; bad = null; $("promo").hidden = true; save(); draw(); }
+  const t = e.target.closest("[data-act],[data-view],[data-user],[data-days],[data-promo],[data-size]"); if (!t) return; const d = t.dataset;
+  if (d.act) ACT[d.act](); else if (d.size) start(planBatch(mixes.get(store.mix), +d.size)); else if (d.view) look(+d.view); else if (d.promo) { $("promo").hidden = true; if (live()) tryMove(d.promo); } else if (d.days) { store.days = +d.days; save(); drawStats(); }
+  else if (d.user && d.user !== store.user) { clearTimeout(timer); store.user = store.player = d.user; run = store.run = null; frames = []; busy = false; sel = -1; bad = null; $("promo").hidden = true; save(); draw(); }
 });
 $("back").onclick = () => look(view - 1); $("fwd").onclick = () => look(view + 1);
 $("coords").onchange = e => { store.coords = e.target.checked; save(); drawBoard(); };
