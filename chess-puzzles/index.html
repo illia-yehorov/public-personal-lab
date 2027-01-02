@@ -91,7 +91,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 8px;font-size:20
 <main>
   <section>
     <div class="wrap"><div class="board" id="board"></div><div id="promo" hidden><div role="group" aria-label="В какую фигуру превратить пешку"></div></div></div>
-    <div class="under"><button id="back" aria-label="Ход назад" title="Ход назад: стрелка влево или боковая кнопка мыши">◀</button><button id="fwd" aria-label="Ход вперёд" title="Ход вперёд: стрелка вправо или боковая кнопка мыши">▶</button><div class="path" id="path"></div></div>
+    <div class="under"><button id="back" aria-label="Ход назад" title="Ход назад: стрелка влево или боковая кнопка мыши">◀</button><button id="fwd" aria-label="Ход вперёд" title="Ход вперёд: стрелка вправо или боковая кнопка мыши">▶</button><button type="button" id="snd"></button><div class="path" id="path"></div></div>
   </section>
   <section class="card" id="card" aria-live="polite"></section>
   <aside class="card">
@@ -103,6 +103,82 @@ dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 8px;font-size:20
 <dialog id="table" aria-labelledby="table-h"></dialog>
 <dialog id="sync" aria-labelledby="sync-h"></dialog>
 <dialog id="leave" aria-labelledby="leave-h"></dialog>
+<style>
+/* the king in check glows red, as on Lichess; .sq three times: stronger than the colours of the last move and of a wrong one */
+.sq.sq.sq.incheck{background-image:radial-gradient(ellipse at center,#f00 0%,#e70000 25%,rgb(169 0 0/0) 89%)}
+#snd{display:grid;place-items:center}#snd svg{display:block}#snd[aria-pressed=false]{color:var(--mute)}#snd[aria-pressed=false] .on,#snd[aria-pressed=true] .off{display:none}
+</style>
+<script>
+// King in check and sounds, one file for the puzzle board, the opening trainer and the game review. A board here is 64 squares from a8 to h1, an empty one is "" or null.
+// The sounds are made by the browser itself: no files, nothing to load. The switch is one for all three pages.
+const boardFx = (() => {
+  const KEY = "claude-sound", button = document.getElementById("snd"), LINES = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAGONALS = [[1, 1], [1, -1], [-1, 1], [-1, -1]], JUMPS = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+  let quiet = false;                                                           // for a browser that keeps nothing
+  const isOn = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return !quiet; } };
+  // ----- the king in check: its square or -1 -----
+  function king(b) {
+    return b.findIndex((p, at) => {
+      if (p !== "K" && p !== "k") return false;
+      const white = p === "K", is = (q, kinds) => !!q && (q === q.toLowerCase()) === white && kinds.includes(q.toLowerCase());
+      const seen = (dirs, far, kinds) => dirs.some(([dx, dy]) => {
+        for (let n = 1, x = at % 8 + dx, y = (at >> 3) + dy; n <= far && x >= 0 && y >= 0 && x < 8 && y < 8; n++, x += dx, y += dy) if (b[y * 8 + x]) return is(b[y * 8 + x], kinds);
+        return false;
+      });
+      const dy = white ? -1 : 1;                                               // from where the enemy pawns hit
+      return seen(LINES, 7, "rq") || seen(DIAGONALS, 7, "bq") || seen(JUMPS, 1, "n") || seen([[-1, dy], [1, dy]], 1, "p");
+    });
+  }
+  // ----- sounds -----
+  let ctx = null, noise = null;
+  function tone(t, freq, long, vol, type = "sine", to = freq) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + long);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + long);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + long);
+  }
+  function knock(t, pitch, vol) {                                              // wood on wood: a short click and a few tones that die out at once
+    if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * .012 | 0, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; }
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; f.type = "lowpass"; f.frequency.value = 3200 * pitch; g.gain.value = .35 * vol; s.connect(f).connect(g).connect(ctx.destination); s.start(t);
+    for (const [freq, long, v] of [[185, .11, .42], [420, .06, .26], [1130, .035, .12], [2500, .018, .06]]) tone(t, freq * pitch, long, v * vol);
+  }
+  const SOUNDS = {
+    move: t => knock(t, 1, 1),
+    capture: t => { knock(t, 1.35, .9); knock(t + .055, .85, .9); },
+    check: t => { tone(t + .05, 740, .22, .2, "triangle"); tone(t + .14, 988, .34, .2, "triangle"); },
+    good: t => [523, 659, 784, 1047].forEach((f, i) => tone(t + .14 + i * .085, f, .3, .16, "triangle")),
+    bad: t => { tone(t + .08, 220, .17, .2, "triangle", 196); tone(t + .25, 165, .28, .2, "triangle", 139); },
+  };
+  function play(name) {
+    if (!isOn() || navigator.userActivation?.hasBeenActive === false) return;  // the browser allows sound only after the first click or key
+    try { ctx ||= new AudioContext(); } catch { return; }
+    const asked = Date.now(), go = () => { if (Date.now() - asked < 400) SOUNDS[name](ctx.currentTime + .005); };
+    ctx.state === "running" ? go() : ctx.resume().then(go, () => {});
+  }
+  // ----- every drawing of a board comes here; if it is one move away from the last one, the move is heard -----
+  let last = null, wasWrong = false;
+  function show(b, wrong = false) {                                            // wrong: a wrong move that will be taken back; that is silent
+    const old = last, back = wasWrong && !wrong; last = b.slice(); wasWrong = wrong;
+    const at = king(b), changed = old ? b.filter((p, i) => (p || "") !== (old[i] || "")).length : 0;
+    if (changed > 1 && changed <= 4 && !back) {                                // 2 squares, 3 en passant, 4 castling; more is a jump to another position
+      play(b.filter(Boolean).length < old.filter(Boolean).length ? "capture" : "move");
+      if (wrong) play("bad"); else if (at >= 0) play("check");
+    }
+    return at;
+  }
+  // ----- the switch -----
+  function label() {
+    const on = isOn(); button.setAttribute("aria-pressed", on); button.title = on ? "Звук включён. Нажми, чтобы выключить" : "Звук выключен. Нажми, чтобы включить";
+  }
+  button.setAttribute("aria-label", "Звук");
+  button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>`;
+  button.addEventListener("click", () => { quiet = isOn(); try { localStorage.setItem(KEY, quiet ? "off" : "on"); } catch { /* until the page is closed */ } label(); play("move"); });
+  addEventListener("storage", e => { if (e.key === KEY) label(); });           // switched in another tab
+  label();
+  return { show, play, king };
+})();
+</script>
+
 <script>
 {
 // Chess rules for the puzzle board: a position, legal moves, short notation, mate. Moves are UCI strings.
@@ -853,7 +929,7 @@ function finish(gaveUp = false) {
   p.seconds = Math.min(3600, Math.round((Date.now() - clock) / 1000));
   store.attempts.push({ id: makeId(), user: run.user, puzzle: p.id, mix: p.mix, theme: p.theme, themes: p.themes, rating: p.rating, ok: p.ok, wrong: p.wrong, hints: p.hints, gaveUp, seconds: p.seconds,
     at: new Date().toISOString(), device: store.device, ...(p.ok ? {} : { fen: p.fen, moves: p.moves }) });
-  save(); syncLater(run.list.every(isDone) && !single() ? 500 : 20000); draw();
+  save(); syncLater(run.list.every(isDone) && !single() ? 500 : 20000); draw(); if (!gaveUp) boardFx.play("good");
 }
 function giveUp() {
   const p = now(); clearTimeout(timer); bad = null; sel = -1; note = ""; finish(true); busy = true;
@@ -872,10 +948,10 @@ const START = parseFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -");
 function drawBoard() {
   const f = bad || frames[view] || { s: START }, marks = f.u ? [sqIdx(f.u.slice(0, 2)), sqIdx(f.u.slice(2, 4))] : [];
   const free = new Set(sel >= 0 ? legalMoves(f.s).filter(u => sqIdx(u.slice(0, 2)) === sel).map(u => sqIdx(u.slice(2, 4))) : []);
-  const h = hint && live() ? sqIdx(now().moves[frames.length - 1].slice(0, 2)) : -1, had = document.activeElement?.dataset?.i;
+  const h = hint && live() ? sqIdx(now().moves[frames.length - 1].slice(0, 2)) : -1, had = document.activeElement?.dataset?.i, checked = boardFx.show(f.s.b, !!bad);
   $("board").innerHTML = f.s.b.map((_, k) => {
     const i = flip(k), p = f.s.b[i], r = i >> 3, c = i % 8;
-    return `<button class="sq ${(r + c) % 2 ? "d" : "l"}${marks.includes(i) ? bad ? " bad" : " last" : ""}${i === sel ? " sel" : ""}${i === h ? " hint" : ""}${free.has(i) ? " to" : ""}" data-i="${i}" tabindex="${k === 52 ? 0 : -1}" aria-label="${sqName(i)}${p ? " " + p : ""}">` +
+    return `<button class="sq ${(r + c) % 2 ? "d" : "l"}${marks.includes(i) ? bad ? " bad" : " last" : ""}${i === sel ? " sel" : ""}${i === h ? " hint" : ""}${i === checked ? " incheck" : ""}${free.has(i) ? " to" : ""}" data-i="${i}" tabindex="${k === 52 ? 0 : -1}" aria-label="${sqName(i)}${p ? " " + p : ""}">` +
       (p ? `<span class="pc ${sideOf(p)}${p.toLowerCase()}"></span>` : "") +
       (store.coords && k > 55 ? `<span class="co f">${"abcdefgh"[c]}</span>` : "") + (store.coords && k % 8 === 0 ? `<span class="co r">${8 - r}</span>` : "") + `</button>`;
   }).join("");
