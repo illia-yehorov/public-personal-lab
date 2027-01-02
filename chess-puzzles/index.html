@@ -828,7 +828,8 @@ const now = () => run?.list[at], state = () => frames[frames.length - 1].s, solv
 const isDone = p => p.ok !== undefined, live = () => now() && !isDone(now()) && !busy && view === frames.length - 1 && frames.length % 2 === 0;
 const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(f, ms); };
 function push(u) { const s = state(); frames.push({ s: applyMove(s, u), u, san: san(s, u) }); view = frames.length - 1; }
-function start(list, repeat = false) { if (!list.length) return; run = store.run = { user: store.user, repeat, list }; save(); open(0); }
+function start(list, repeat = false, one = false) { if (!list.length) return; run = store.run = { user: store.user, repeat, one, list }; save(); open(0); }
+function leave() { clearTimeout(timer); run = store.run = null; frames = []; busy = false; sel = -1; bad = null; $("promo").hidden = true; }
 function open(i) {
   at = i; const p = now(); frames = [{ s: parseFen(p.fen) }]; view = 0; sel = -1; hint = false; bad = null; note = ""; $("promo").hidden = true;
   if (isDone(p)) { p.moves.forEach(push); busy = false; return draw(); }
@@ -883,7 +884,7 @@ function drawBoard() {
 }
 const btn = (act, label, cls = "") => `<button data-act="${act}" class="${cls}">${label}</button>`;
 const days = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "задача" : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? "задачи" : "задач"}`;
-const single = () => run.list.length === 1 && !run.repeat;                     // one puzzle after another, without a set
+const single = () => run.one;                     // one puzzle after another, without a set
 const pips = () => single() ? "" : `<div class="pips">${run.list.map((p, i) => `<i class="${isDone(p) ? p.ok ? "ok" : "no" : ""}${i === at && !run.over ? " now" : ""}" title="Задача ${i + 1}">${isDone(p) ? p.ok ? "✓" : "✗" : ""}</i>`).join("")}<span class="mute">${run.repeat ? "повтор ошибок" : ""}</span></div>`;
 function choices(cls = "main") {
   const due = dueNow(store.attempts, store.user).length, ready = mixes.has(store.mix);
@@ -946,18 +947,18 @@ function setKey(key) { store.sync = { key, seen: {}, sent: {} }; trouble = ""; s
 
 // ----- actions -----
 const ACT = {
-  next: nextPuzzle, one() { start(planBatch(mixes.get(store.mix), 1)); }, end() { run = store.run = null; frames = []; save(); draw(); }, give: giveUp, reload: () => boot(),
+  next: nextPuzzle, one() { start(planBatch(mixes.get(store.mix), 1), false, true); }, end() { leave(); save(); draw(); }, give: giveUp, reload: () => boot(),
   again() { start(dueNow(store.attempts, store.user).slice(0, BATCH).map(a => ({ id: a.puzzle, mix: a.mix, theme: a.theme, fen: a.fen, moves: a.moves, rating: a.rating, themes: a.themes })), true); },
   hint() { if (!live()) return; if (!hint) now().hints++; hint = true; note = ""; save(); draw(); },
-  skip() { clearTimeout(timer); if (single() && mixes.has(store.mix)) return ACT.one(); run.list.splice(at, 1); if (!run.list.length) { run = store.run = null; frames = []; busy = false; save(); return draw(); } at--; nextPuzzle(); save(); },   // not tried: leaves no trace in the results
+  skip() { clearTimeout(timer); if (single() && mixes.has(store.mix)) return ACT.one(); run.list.splice(at, 1); if (!run.list.length) { leave(); save(); return draw(); } at--; nextPuzzle(); save(); },   // not tried: leaves no trace in the results
   "sync-now"() { syncNow(); drawSync(); }, "sync-close"() { $("sync").close(); }, "sync-off"() { store.sync = { key: "", seen: {}, sent: {} }; trouble = ""; save(); syncLabel(); drawSync(); },
   async "sync-link"() { const b = document.querySelector("[data-act=sync-link]"); try { await navigator.clipboard.writeText(location.href.split("#")[0] + "#key=" + store.sync.key); b.textContent = "Скопировано"; } catch { b.textContent = "Не удалось скопировать"; } },
 };
 const look = i => { if (run && !bad && i >= 0 && i < frames.length) { view = i; sel = -1; draw(); } };
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act],[data-view],[data-user],[data-days],[data-promo],[data-size]"); if (!t) return; const d = t.dataset;
-  if (d.act) ACT[d.act](); else if (d.size) start(planBatch(mixes.get(store.mix), +d.size)); else if (d.view) look(+d.view); else if (d.promo) { $("promo").hidden = true; if (live()) tryMove(d.promo); } else if (d.days) { store.days = +d.days; save(); drawStats(); }
-  else if (d.user && d.user !== store.user) { clearTimeout(timer); store.user = store.player = d.user; run = store.run = null; frames = []; busy = false; sel = -1; bad = null; $("promo").hidden = true; save(); draw(); }
+  if (d.act) ACT[d.act](); else if (d.size) d.size === "1" ? ACT.one() : start(planBatch(mixes.get(store.mix), +d.size)); else if (d.view) look(+d.view); else if (d.promo) { $("promo").hidden = true; if (live()) tryMove(d.promo); } else if (d.days) { store.days = +d.days; save(); drawStats(); }
+  else if (d.user && d.user !== store.user) { leave(); store.user = store.player = d.user; save(); draw(); }
 });
 $("back").onclick = () => look(view - 1); $("fwd").onclick = () => look(view + 1);
 $("coords").onchange = e => { store.coords = e.target.checked; save(); drawBoard(); };
@@ -991,7 +992,7 @@ addEventListener("pointerup", e => { if (!drag) return; const d = drag, i = sqAt
 // ----- start -----
 async function choose(id) {
   const keep = id === store.mix || run && !run.over && run.list.some(p => isDone(p) || p.wrong?.length || p.hints);   // also at the start of the page
-  store.mix = id; if (!keep) { clearTimeout(timer); run = store.run = null; frames = []; busy = false; } save(); $("mix").value = id; draw();   // a started set is finished first
+  store.mix = id; if (!keep) leave(); save(); $("mix").value = id; draw();   // a started set is finished first
   try { await load(id); failed = ""; } catch { failed = "Нет связи с сайтом или солянка ещё не опубликована."; }
   if (store.mix === id) draw();
 }
