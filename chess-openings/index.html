@@ -74,13 +74,16 @@ aside h2{font-size:17px;margin:0 0 2px}
 aside{position:sticky;top:16px;display:flex;flex-direction:column;max-height:calc(100dvh - 100px)}
 .map{margin-top:10px;display:grid;gap:2px;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative}
 .map button{display:block;width:100%;text-align:left;padding:6px 8px;border:1px solid transparent;background:none;min-height:44px;line-height:1.3;font-size:15px}
-.map button:hover{background:var(--soft)}.map button[aria-current=true]{background:var(--soft);border-color:var(--line)}
-.map h3{position:sticky;top:0;z-index:1;grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:0;padding:7px 8px 5px;background:var(--bg);border-bottom:1px solid var(--line);font-size:15px;line-height:1.3}
-.map h3 span{font-weight:400;color:var(--mute);font-size:14px}.map button+h3{margin-top:10px}
+/* every level is a block of its own: green, blue, violet, like ski runs */
+.lv{--h:light-dark(#2f7d3b,#1f5a2b);--t:light-dark(#e4f1e3,#1b2a1e);display:grid;gap:2px;grid-column:1/-1;border-radius:10px;background:var(--t);padding:0 4px 6px}
+.lv+.lv{margin-top:10px}.lv.l2{--h:light-dark(#2b66a8,#234f80);--t:light-dark(#e2ecf8,#1a2635)}.lv.l3{--h:light-dark(#7446a6,#593682);--t:light-dark(#eee6f7,#271f33)}
+.lv h3{position:sticky;top:0;z-index:1;grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:0 -4px 4px;padding:7px 12px;border-radius:10px 10px 0 0;background:var(--h);color:#fff;font-size:15px;line-height:1.3}
+.lv h3 span{font-weight:400;font-size:14px}
+.lv button:hover{background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.07))}.lv button[aria-current=true]{background:var(--card);border-color:light-dark(var(--h),rgb(255 255 255/.45))}
 .pips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pips i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--mute)}
 .pips i.s1{background:var(--y);border-color:var(--y)}.pips i.s2{background:var(--g);border-color:var(--g)}
 @media(min-width:1121px){.card{max-height:calc(100dvh - 100px);overflow-y:auto;scrollbar-width:thin}}
-@media(max-width:1120px){main{grid-template-columns:minmax(0,min(600px,54vw)) minmax(0,1fr)}aside{grid-column:1/-1;position:static;max-height:none}.map{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-height:max(240px,45dvh);border:1px solid var(--line);border-radius:10px;padding:4px;overscroll-behavior:auto}.map h3{top:-4px}}
+@media(max-width:1120px){main{grid-template-columns:minmax(0,min(600px,54vw)) minmax(0,1fr)}aside{grid-column:1/-1;position:static;max-height:none}.map{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-height:max(240px,45dvh);border:1px solid var(--line);border-radius:10px;padding:4px;overscroll-behavior:auto}.lv{grid-template-columns:subgrid}.lv h3{top:-4px}}
 @media(max-width:700px){main{grid-template-columns:minmax(0,1fr);padding-top:10px;gap:12px}header{padding-block:8px;gap:8px}h1{font-size:19px;width:100%}#opening{flex:1 1 0;min-height:44px;padding:0 6px;font-size:16px;font-weight:500}.seg{flex:none}.seg button{flex:none;padding:0 9px;font-size:15px;min-height:36px;white-space:nowrap}#sides{order:1;width:100%}#sides button{flex:1}}
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
 </style>
@@ -369,11 +372,11 @@ function drawRest() {
   $("map-h").textContent = "Главы"; $("map-n").textContent = `Вариантов: ${G.leaves.length}, просмотрено ${seen}, сыграно без ошибок ${sure}`;
   const fits = c => c && c.l.some(x => G.ends[node].has(x)), cur = fits(G.chapters[chap]) ? chap : chap = G.chapters.findIndex(fits);
   const map = $("map"), top = map.scrollTop;
-  const head = d => { const l = G.leaves.filter(i => G.nodes[i].d === d); return `<h3>${LEVEL[d]}<span>${l.filter(i => done(i)).length} из ${l.length}</span></h3>`; };
-  map.innerHTML = G.chapters.map((c, i) => `${c.d !== G.chapters[i - 1]?.d ? head(c.d) : ""}<button data-c="${i}" aria-current="${i === cur}">${i + 1}. ${esc(c.n)}<span class="pips">${c.l.map(x => `<i class="s${done(x)}"></i>`).join("")}</span></button>`).join("");
+  const block = d => { const l = G.leaves.filter(i => G.nodes[i].d === d); return `<section class="lv l${d}"><h3>${LEVEL[d]}<span>${l.filter(i => done(i)).length} из ${l.length}</span></h3>`; };
+  map.innerHTML = G.chapters.map((c, i) => `${c.d !== G.chapters[i - 1]?.d ? (i ? "</section>" : "") + block(c.d) : ""}<button data-c="${i}" aria-current="${i === cur}">${i + 1}. ${esc(c.n)}<span class="pips">${c.l.map(x => `<i class="s${done(x)}"></i>`).join("")}</span></button>`).join("") + "</section>";
   map.scrollTop = top;
   const on = map.querySelector(`[data-c="${cur}"]`), key = G.key + cur;   // a new chapter comes into view; only this list moves, never the page
-  if (on && key !== seenChap) { seenChap = key; if (on.offsetTop < map.scrollTop + 34 || on.offsetTop + on.offsetHeight > map.scrollTop + map.clientHeight) map.scrollTop = on.offsetTop - (map.clientHeight - on.offsetHeight) / 2; }
+  if (on && key !== seenChap) { seenChap = key; if (on.offsetTop < map.scrollTop + 38 || on.offsetTop + on.offsetHeight > map.scrollTop + map.clientHeight) map.scrollTop = on.offsetTop - (map.clientHeight - on.offsetHeight) / 2; }
   $("n-back").disabled = !look && !miss && !path.length; $("n-start").disabled = !path.length && !look;
   $("n-next").disabled = look ? look.at >= look.m.l.length : miss || isEnd() || mode === "train"; $("n-undo").disabled = !look && !miss && forkBefore() === null;
 }
