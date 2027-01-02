@@ -60,17 +60,17 @@ main{display:grid;grid-template-columns:minmax(0,min(620px,calc(100dvh - 190px))
 .pips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center}
 .pips i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);font:700 12px/16px system-ui;text-align:center;color:#fff}
 .pips i.ok{background:var(--g);border-color:var(--g);color:#fff}.pips i.no{background:var(--r);border-color:var(--r);color:#fff}.pips i.now{border-color:var(--ink)}
-.count{margin:14px 0 0!important}.sizes{margin-top:6px}.sizes button{flex:1 1 auto;white-space:nowrap}
+.count{margin:14px 0 0!important}.row.sizes{margin-top:6px;display:grid;grid-template-columns:repeat(3,1fr)}.sizes button{white-space:nowrap;padding-inline:4px}.sizes :last-child{grid-column:1/-1}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.tags span{border-radius:6px;padding:2px 10px;background:var(--soft);font-size:15px}.tags .key{background:var(--acc);color:light-dark(#fff,#0d1b29);font-weight:600;font-size:17px}
-details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;min-height:32px}.guide{white-space:pre-line;margin:6px 0 0}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}aside:has(#how[open]){overflow-y:auto}aside:has(#how[open]) .scroll{flex:none;overflow:visible}.row+.mute{margin-top:12px}#how ul{margin:6px 0 0;padding-left:20px;font-size:15px}#how li{margin-bottom:6px}.guide{white-space:pre-line;margin:6px 0 0}
 aside h2{font-size:17px;margin:0 0 8px}aside .seg{margin-bottom:12px}aside .seg button{flex:1;padding:0 6px;font-size:15px}
 aside{display:flex;flex-direction:column;max-height:calc(100dvh - 105px)}.scroll{overflow-y:auto;scrollbar-width:thin}
 .th{margin:0 0 10px;font-size:15px;line-height:1.35}.th div{display:flex;justify-content:space-between;gap:10px}.th div span{flex:none;white-space:nowrap;color:var(--mute)}
 .bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
 .log{list-style:none;margin:0 0 12px;padding:0;font-size:15px}.log li{display:flex;gap:8px;padding:3px 0}.log a{flex:none;margin-left:auto;white-space:nowrap}
-#sync{max-width:min(560px,calc(100vw - 24px));border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px}
-#sync::backdrop{background:rgb(0 0 0/.45)}#sync h2{margin:0 0 8px;font-size:20px}#sync ol{padding-left:22px;margin:8px 0}#sync li{margin-bottom:6px}
+dialog{max-width:min(560px,calc(100vw - 24px));border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.45)}dialog h2{margin:0 0 8px;font-size:20px}#sync ol{padding-left:22px;margin:8px 0}#sync li{margin-bottom:6px}
 #key{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
 @media(min-width:1121px){.card{max-height:calc(100dvh - 105px);overflow-y:auto;scrollbar-width:thin}}
 @media(max-width:1120px){main{grid-template-columns:minmax(0,min(600px,56vw)) minmax(0,1fr)}aside{grid-column:1/-1;max-height:none}}
@@ -95,9 +95,17 @@ aside{display:flex;flex-direction:column;max-height:calc(100dvh - 105px)}.scroll
     <h2>Результаты</h2>
     <div class="seg" id="period" role="group" aria-label="За какое время"><button data-days="7">7 дней</button><button data-days="30">30 дней</button><button data-days="0">Всё</button></div>
     <div class="scroll" id="stats"></div>
+    <details id="how"><summary>Как работают повторы</summary><ul>
+      <li>Задача уходит на повтор, если была ошибка, подсказка или показ решения. Пропущенная задача не считается.</li>
+      <li>Она вернётся через 1 день, затем через 3 и через 7. Три чистых решения, и задача выучена. Новая ошибка начинает счёт заново.</li>
+      <li>Повторы идут в той же солянке, где была ошибка. Когда приходит время, там появляется кнопка «Повторить ошибки», до 10 задач за раз.</li>
+      <li>Перед повтором задача сверяется с текущими настройками солянки: тема ещё есть, рейтинг и число ходов подходят. Если нет, она не показывается. Вернутся настройки, вернётся и задача.</li>
+      <li>У Папы, Лёхи и «Вместе» повторы свои. На процент решённых они не влияют: там считается только первая попытка.</li>
+    </ul></details>
   </aside>
 </main>
 <dialog id="sync" aria-labelledby="sync-h"></dialog>
+<dialog id="leave" aria-labelledby="leave-h"></dialog>
 <script>
 {
 // Chess rules for the puzzle board: a position, legal moves, short notation, mate. Moves are UCI strings.
@@ -710,20 +718,26 @@ function createMixEngine(appData) {
 const WAIT = [1, 3, 7];                                                        // days before a failed puzzle returns; three clean answers and it is learnt
 const byTime = (a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1;
 function dayAfter(at, days) { const d = new Date(at); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); }
-// puzzle id -> {stage, due, from: the attempt with its position} for the puzzles that still have to return
+// mix and puzzle -> {stage, due, from: the attempt with its position} for the puzzles that still have to return; every mix has its own schedule
 function repeats(attempts, user) {
   const cards = new Map();
   for (const a of attempts.filter(a => a.user === user).sort(byTime)) {
-    const card = cards.get(a.puzzle);
-    if (!a.ok) cards.set(a.puzzle, { stage: 0, due: dayAfter(a.at, WAIT[0]), from: a.fen ? a : card?.from });
+    const key = `${a.mix}:${a.puzzle}`, card = cards.get(key);
+    if (!a.ok) cards.set(key, { stage: 0, due: dayAfter(a.at, WAIT[0]), from: a.fen ? a : card?.from });
     else if (card && Date.parse(a.at) >= card.due) {                            // an early second try does not count
-      if (card.stage + 1 === WAIT.length) cards.delete(a.puzzle);
+      if (card.stage + 1 === WAIT.length) cards.delete(key);
       else { card.stage++; card.due = dayAfter(a.at, WAIT[card.stage]); }
     }
   }
   return cards;
 }
 const dueNow = (attempts, user, now = Date.now()) => [...repeats(attempts, user).values()].filter(c => c.from && c.due <= now).sort((a, b) => a.due - b.due).map(c => c.from);
+// Does a failed puzzle still match its mix? The config may have changed since: the theme, the rating or the number of moves.
+// Nothing is deleted: when the config allows the puzzle again, it returns.
+function fits(mix, a) {
+  const t = mix.themes.find(t => t.id === a.theme), n = a.moves.length / 2, rating = mix.puzzleDetails[a.puzzle]?.rating ?? a.rating;
+  return !!t && t.weight > 0 && mix.moveWeights[n] > 0 && n >= t.moves.min && n <= t.moves.max && rating >= t.rating.min && rating <= t.rating.max;
+}
 // only the first try of every puzzle counts: repeats would paint the picture too bright
 function statistics(attempts, user, since = 0) {
   const seen = new Set(), themes = new Map(), all = { n: 0, ok: 0 };
@@ -778,7 +792,7 @@ async function syncAttempts({ repo, device, state, attempts, fetch: load = fetch
 }
 
 const GUIDES = {"1-basic": "Что у соперника без защиты? Найди шах или двойной удар. Как он ответит?\n\nПроверь связки и сквозные удары. Перед взятием досчитай обмен до конца. Кто возьмёт последним и что останется на доске?", "2-deflection-attraction": "Какой ход хочется сыграть? Что ему мешает? Как убрать помеху?\n\nПопробуй отвлечь защитника, перекрыть ему линию или завлечь короля на нужное поле. Если мешает своя фигура, куда она может уйти с угрозой? При жертве проверь и отказ от неё.", "5-defense": "Чем грозит соперник? Как защититься? Что после моего хода останется без защиты?\n\nПроверь шахи, взятия и вилки. Сравни отход, защиту другой фигурой и встречное нападение. Если угрозы нет, ищи слабые места у соперника.", "6-threats-and-conversion": "Что мне грозит? В чём мой перевес? Как его сохранить после лучшего ответа соперника?\n\nПеред взятием проверь промежуточный шах, мат по последней горизонтали и превращение пешки. После размена пересчитай материал и проверь, чья проходная быстрее.", "7-defense-counterplay": "Чем грозит соперник? Можно ли защититься с ответной угрозой? Как он ответит на мой ход?\n\nДай сопернику мысленно ещё один ход. Что он сыграет? Если прямой угрозы нет, ищи свою.\n\nСравни простую защиту с промежуточным шахом, взятием или тихим ходом. Если контригры нет, достаточно надёжной защиты.\n\nМысленно переставь фигуру. Что она перестанет защищать? После решения объясни, почему первый ход работает.", "8-defense-counterplay": "Чем грозит соперник? Можно ли защититься с ответной угрозой? Как он ответит на мой ход?\n\nДай сопернику мысленно ещё один ход. Что он сыграет? Если прямой угрозы нет, ищи свою.\n\nСравни простую защиту с промежуточным шахом, взятием или тихим ходом. Если контригры нет, достаточно надёжной защиты.\n\nМысленно переставь фигуру. Что она перестанет защищать? После решения объясни, почему первый ход работает."};                                                 // mix id -> what to ask yourself, from the configs
-const REPO = "illia-yehorov/chess-progress", KEY = "claude-puzzles-v1", BATCH = 10, SIZES = [BATCH, 5, 15, 1];   // as in the mixes; the first one is the main button
+const REPO = "illia-yehorov/chess-progress", KEY = "claude-puzzles-v1", BATCH = 10, SIZES = [5, BATCH, 15, 1];   // as in the mixes; BATCH is the main button
 const SITE = "https://illia-yehorov.github.io/public-personal-lab/", MIXES = location.protocol === "file:" ? SITE + "chess-mixes/data/" : "../chess-mixes/data/";
 const NAMES = { mate: "Мат", mateIn1: "Мат в 1 ход", mateIn2: "Мат в 2 хода", mateIn3: "Мат в 3 хода", mateIn4: "Мат в 4 хода", fork: "Вилка", pin: "Связка", skewer: "Сквозной удар", hangingPiece: "Незащищённая фигура",
   capturingDefender: "Уничтожение защитника", discoveredAttack: "Вскрытое нападение", discoveredCheck: "Вскрытый шах", doubleCheck: "Двойной шах", trappedPiece: "Пойманная фигура", backRankMate: "Мат по последней горизонтали",
@@ -793,7 +807,7 @@ let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { store = {}; }
 store.device ||= makeId().slice(0, 6); store.attempts ||= []; store.picked ||= {}; store.sync ||= { key: "", seen: {}, sent: {} };
 store.user = ["papa", "leha"].includes(store.player) ? store.player : "team";   // together, until somebody is chosen
- store.days ??= 30;
+store.days ??= 30;
 let full = false;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); full = false; } catch { full = true; } };
 const mixes = new Map();                                                       // loaded mixes by id
@@ -887,15 +901,24 @@ const days = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "задача" : n % 
 const single = () => run.one;                     // one puzzle after another, without a set
 const pips = () => single() ? "" : `<div class="pips">${run.list.map((p, i) => `<i class="${isDone(p) ? p.ok ? "ok" : "no" : ""}${i === at && !run.over ? " now" : ""}" title="Задача ${i + 1}">${isDone(p) ? p.ok ? "✓" : "✗" : ""}</i>`).join("")}<span class="mute">${run.repeat ? "повтор ошибок" : ""}</span></div>`;
 function choices(cls = "main") {
-  const due = dueNow(store.attempts, store.user).length, ready = mixes.has(store.mix);
-  return `<p class="mute count">${run ? "Ещё задачи:" : "Сколько задач решаем?"}</p><div class="row sizes">${SIZES.map((n, i) => `<button data-size="${n}" class="${i ? "" : cls}"${ready ? "" : " disabled"}>${n === 1 ? "Одна задача" : days(n)}</button>`).join("")}</div>${due ? `<div class="row">${btn("again", `Повторить ошибки: ${Math.min(due, BATCH)}`)}</div>` : ""}`;
+  const due = dueIn(store.mix).length, ready = mixes.has(store.mix), others = catalog.filter(m => m.mixId !== store.mix).map(m => [m.name, dueIn(m.mixId).length]).filter(x => x[1]);
+  return `<p class="mute count">${run ? "Ещё задачи:" : "Сколько задач решаем?"}</p><div class="row sizes">${SIZES.map(n => `<button data-size="${n}" class="${n === BATCH ? cls : ""}"${ready ? "" : " disabled"}>${n === 1 ? "Одна задача" : days(n)}</button>`).join("")}</div>${due ? `<div class="row">${btn("again", `Повторить ошибки: ${Math.min(due, BATCH)}`)}</div>` : ""}${others.length ? `<p class="mute">Пора повторить и в других солянках: ${others.map(([name, n]) => `${esc(name)} (${n})`).join(", ")}.</p>` : ""}`;
 }
+// the description of the mix stays under the puzzle
+function about(id, name = "") {
+  const text = GUIDES?.[id];
+  return name || text ? `<details${store.guideShut ? "" : " open"}><summary>${esc(name || "О чём подумать перед ходом")}</summary>${text ? `<p class="guide">${esc(text)}</p>` : ""}</details>` : "";
+}
+// repeats of one mix only, and only the puzzles that still match it; a mix has to be loaded for the check
+const ofMix = (id, list) => mixes.has(id) ? list.filter(a => a?.mix === id && fits(mixes.get(id), a)) : [];
+const dueIn = id => ofMix(id, dueNow(store.attempts, store.user));
+const loadDue = () => { for (const id of new Set(dueNow(store.attempts, store.user).map(a => a.mix))) if (!mixes.has(id) && catalog.some(m => m.mixId === id)) load(id).then(() => { if (!run || run.over) draw(); }, () => {}); };
+const mixName = id => catalog.find(m => m.mixId === id)?.name || "";
 function drawCard() {
   const p = now(); let h = "";
   if (!run) {
-    const m = catalog.find(m => m.mixId === store.mix), guide = GUIDES?.[store.mix];
-    h = failed ? `<h2>Солянки не загрузились</h2><p>${esc(failed)}</p><div class="row">${btn("reload", "Попробовать ещё раз", "main")}</div>` : `<h2>${esc(m?.name || "Загружаю солянки…")}</h2>` +
-      `<p>Найди лучший ход на доске. Тема откроется после решения.</p><p class="mute">Решено считается с первой попытки и без подсказки. Остальные задачи вернутся через 1, 3 и 7 дней.</p>${choices()}` + (guide ? `<details open><summary>О чём подумать перед ходом</summary><p class="guide">${esc(guide)}</p></details>` : "");
+    h = failed ? `<h2>Солянки не загрузились</h2><p>${esc(failed)}</p><div class="row">${btn("reload", "Попробовать ещё раз", "main")}</div>` : `<h2>${esc(mixName(store.mix) || "Загружаю солянки…")}</h2>` +
+      `<p>Найди лучший ход на доске. Тема откроется после решения.</p><p class="mute">Решено считается с первой попытки и без подсказки. Остальные задачи вернутся через 1, 3 и 7 дней.</p>${choices()}` + about(store.mix);
   } else if (run.over) {
     const ok = run.list.filter(p => p.ok).length, miss = run.list.filter(p => !p.ok);
     h = pips() + `<h2>Решено ${ok} из ${run.list.length}</h2>` + (miss.length ? `<p>Вернутся завтра: ${[...new Set(miss.map(p => themeName(p.theme)))].map(esc).join(", ")}.</p>` : `<p>Все с первой попытки, без подсказок.</p>`) + choices();
@@ -907,15 +930,16 @@ function drawCard() {
     h = pips() + `<h2>${solver() === "w" ? "Ход белых" : "Ход чёрных"}</h2>` + (note ? `<p class="no"><b>${esc(note)}</b> не подходит. Ищи дальше.</p>` : `<p>${hint ? "Ходит отмеченная фигура." : frames.length > 3 ? "Верно. Что дальше?" : "Найди лучший ход."}</p>`) +
       `<div class="row">${btn("hint", "Подсказка")}${btn("give", "Показать решение")}${p.wrong?.length || p.hints ? "" : btn("skip", "Пропустить")}</div>`;
   }
+  if (run) h += about(store.mix, mixName(store.mix));
   if (full) h += `<p class="no">В браузере закончилось место, новые результаты не сохраняются. Включи «Сохранение» в GitHub.</p>`;
   $("card").innerHTML = h;
 }
 function drawStats() {
-  const since = store.days ? Date.now() - store.days * 864e5 : 0, s = statistics(store.attempts, store.user, since), cards = repeats(store.attempts, store.user), due = dueNow(store.attempts, store.user).length;
+  const since = store.days ? Date.now() - store.days * 864e5 : 0, s = statistics(store.attempts, store.user, since), cards = ofMix(store.mix, [...repeats(store.attempts, store.user).values()].map(c => c.from)).length;
   for (const b of $("period").children) b.setAttribute("aria-pressed", +b.dataset.days === store.days);
   const last = store.attempts.filter(a => a.user === store.user).sort(byTime).slice(-15).reverse();
   $("stats").innerHTML = (s.n ? `<p><b>${s.ok} из ${s.n}</b> с первой попытки, ${Math.round(s.ok / s.n * 100)}%</p>` + s.themes.map(t => `<div class="th"><div>${esc(themeName(t.theme))}<span>${t.ok} из ${t.n}</span></div><span class="bar"><i style="width:${t.ok / t.n * 100}%"></i></span></div>`).join("") + `<p class="mute">Сверху темы, которые даются труднее. Повторы не считаются.</p>` : `<p class="mute">Здесь появится статистика по темам.</p>`) +
-    (cards.size ? `<p>На повторе ${days(cards.size)}, на сегодня ${due}.</p>` : "") +
+    (cards ? `<p>В этой солянке на повторе ${days(cards)}, на сегодня ${dueIn(store.mix).length}.</p>` : "") +
     (last.length ? `<h2>Последние задачи</h2><ul class="log">${last.map(a => `<li><span class="${a.ok ? "ok" : "no"}">${a.ok ? "✓" : "✗"}</span>${esc(themeName(a.theme))}<a href="https://lichess.org/training/${esc(a.puzzle)}" target="_blank" rel="noopener">${new Date(a.at).toLocaleDateString("ru", { day: "numeric", month: "short" })}</a></li>`).join("")}</ul>` : "");
 }
 function draw() {
@@ -933,7 +957,7 @@ async function syncNow() {
   if (syncing) { await syncing; return syncLater(500); }
   const state = store.sync, count = store.attempts.length;
   syncing = syncAttempts({ repo: REPO, device: store.device, state, attempts: store.attempts }).then(() => { trouble = ""; }, e => { trouble = e.status ? e.message : "Нет связи с GitHub. Результаты в браузере, отправлю позже."; });
-  syncLabel(); await syncing; syncing = null; save(); syncLabel(); drawStats(); if (!run || run.over) drawCard();
+  syncLabel(); await syncing; syncing = null; save(); syncLabel(); drawStats(); if (!run || run.over) drawCard(); loadDue();
   if ($("sync").open) drawSync();
 }
 function drawSync() {
@@ -948,7 +972,7 @@ function setKey(key) { store.sync = { key, seen: {}, sent: {} }; trouble = ""; s
 // ----- actions -----
 const ACT = {
   next: nextPuzzle, one() { start(planBatch(mixes.get(store.mix), 1), false, true); }, end() { leave(); save(); draw(); }, give: giveUp, reload: () => boot(),
-  again() { start(dueNow(store.attempts, store.user).slice(0, BATCH).map(a => ({ id: a.puzzle, mix: a.mix, theme: a.theme, fen: a.fen, moves: a.moves, rating: a.rating, themes: a.themes })), true); },
+  again() { start(dueIn(store.mix).slice(0, BATCH).map(a => ({ id: a.puzzle, mix: a.mix, theme: a.theme, fen: a.fen, moves: a.moves, rating: a.rating, themes: a.themes })), true); },
   hint() { if (!live()) return; if (!hint) now().hints++; hint = true; note = ""; save(); draw(); },
   skip() { clearTimeout(timer); if (single() && mixes.has(store.mix)) return ACT.one(); run.list.splice(at, 1); if (!run.list.length) { leave(); save(); return draw(); } at--; nextPuzzle(); save(); },   // not tried: leaves no trace in the results
   "sync-now"() { syncNow(); drawSync(); }, "sync-close"() { $("sync").close(); }, "sync-off"() { store.sync = { key: "", seen: {}, sent: {} }; trouble = ""; save(); syncLabel(); drawSync(); },
@@ -958,16 +982,24 @@ const look = i => { if (run && !bad && i >= 0 && i < frames.length) { view = i; 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act],[data-view],[data-user],[data-days],[data-promo],[data-size]"); if (!t) return; const d = t.dataset;
   if (d.act) ACT[d.act](); else if (d.size) d.size === "1" ? ACT.one() : start(planBatch(mixes.get(store.mix), +d.size)); else if (d.view) look(+d.view); else if (d.promo) { $("promo").hidden = true; if (live()) tryMove(d.promo); } else if (d.days) { store.days = +d.days; save(); drawStats(); }
-  else if (d.user && d.user !== store.user) { leave(); store.user = store.player = d.user; save(); draw(); }
+  else if (d.user && d.user !== store.user) { leave(); store.user = store.player = d.user; save(); draw(); loadDue(); }
 });
 $("back").onclick = () => look(view - 1); $("fwd").onclick = () => look(view + 1);
 $("coords").onchange = e => { store.coords = e.target.checked; save(); drawBoard(); };
 $("sync-open").onclick = () => { drawSync(); $("sync").showModal(); };
 $("sync").addEventListener("submit", e => { e.preventDefault(); const key = $("key").value.trim(); if (key) { setKey(key); drawSync(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden && wait) syncNow(); });
-$("mix").onchange = e => choose(e.target.value);
+// The list always names the mix that is being solved: it changes only after the answer
+$("mix").onchange = e => {
+  const id = e.target.value; if (!run || run.over || single() && isDone(now())) return choose(id);
+  e.target.value = store.mix; const n = run.list.filter(isDone).length;
+  $("leave").innerHTML = `<h2 id="leave-h">Перейти на другую солянку?</h2><p><b>${esc(mixName(id))}</b></p><p>${single() ? "Текущая задача не решена, она сбросится." : `${run.repeat ? "Повтор ошибок" : "Текущий набор"} сбросится, пройдено ${n} из ${run.list.length}.`}${n ? " Их результаты останутся в статистике." : ""}</p><div class="row"><button value="${esc(id)}" class="main">Сбросить и перейти</button><button value="" autofocus>Остаться</button></div>`;
+  $("leave").showModal();
+};
+$("leave").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $("leave").close(); if (b.value) choose(b.value); });
+$("card").addEventListener("toggle", e => { if (e.target.isConnected && !e.target.open !== !!store.guideShut) { store.guideShut = !e.target.open; save(); } }, true);   // closed stays closed
 document.addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || $("sync").open || /SELECT|INPUT/.test(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || /SELECT|INPUT/.test(e.target.tagName)) return;
   const i = document.activeElement?.dataset?.i, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key]; if (!step) return;
   if (i !== undefined) { const k = flip(+i), to = k + step; if (to >= 0 && to < 64) $("board").children[to].focus(); } else if (Math.abs(step) === 1) look(view + step); else return;
   e.preventDefault();
@@ -991,8 +1023,8 @@ addEventListener("pointerup", e => { if (!drag) return; const d = drag, i = sqAt
 
 // ----- start -----
 async function choose(id) {
-  const keep = id === store.mix || run && !run.over && run.list.some(p => isDone(p) || p.wrong?.length || p.hints);   // also at the start of the page
-  store.mix = id; if (!keep) leave(); save(); $("mix").value = id; draw();   // a started set is finished first
+  if (id !== store.mix) leave();
+  store.mix = id; save(); $("mix").value = id; draw();
   try { await load(id); failed = ""; } catch { failed = "Нет связи с сайтом или солянка ещё не опубликована."; }
   if (store.mix === id) draw();
 }
@@ -1000,7 +1032,9 @@ async function boot() {
   try { const r = await fetch(MIXES + "catalog.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status); catalog = await r.json(); failed = ""; }
   catch { failed = "Нет связи с сайтом. Проверь интернет."; return draw(); }
   $("mix").innerHTML = catalog.map(m => `<option value="${esc(m.mixId)}">${esc(m.mixId.match(/^\d+/)?.[0] || "")}. ${esc(m.name)}</option>`).join("");
+  const mine = run?.list[0].mix; if (mine && catalog.some(m => m.mixId === mine)) store.mix = mine;   // the list names the mix of the set
   await choose(catalog.some(m => m.mixId === store.mix) ? store.mix : catalog[0].mixId);
+  loadDue();
 }
 const gift = location.hash.match(/^#key=([\w-]+)$/); if (gift) history.replaceState(null, "", location.pathname + location.search);
 $("hub").hidden = !location.pathname.includes("/chess-puzzles/");              // only on the site
