@@ -96,8 +96,8 @@ aside{position:sticky;top:16px;display:flex;flex-direction:column;max-height:cal
   <section>
     <div class="wrap"><div class="board" id="board"></div><svg class="ov" id="ov" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
     <div class="nav">
-      <button id="n-start" aria-label="В начало" title="В начало">⏮</button><button id="n-back" aria-label="Назад" title="Назад, стрелка влево">◀</button>
-      <button id="n-next" aria-label="Вперёд" title="Вперёд, стрелка вправо">▶</button><button id="n-undo" aria-label="К последней развилке" title="К последней развилке">↺</button>
+      <button id="n-start" aria-label="В начало" title="В начало">⏮</button><button id="n-back" aria-label="Назад" title="Назад: стрелка влево или боковая кнопка мыши">◀</button>
+      <button id="n-next" aria-label="Вперёд" title="Вперёд: стрелка вправо или боковая кнопка мыши">▶</button><button id="n-undo" aria-label="К последней развилке" title="К последней развилке">↺</button>
     </div>
     <div class="path" id="path"></div>
   </section>
@@ -348,6 +348,12 @@ document.addEventListener("keydown", e => {
   if (i !== undefined && e.key.startsWith("Arrow")) { const to = +i + { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key] * (G.side === "b" ? -1 : 1); if (to >= 0 && to < 64) square(to).focus(); e.preventDefault(); return; }
   if (e.key === "ArrowLeft") back(); else if (e.key === "ArrowRight") next(); else if (e.key === "Escape") undo(); else return;
   e.preventDefault();
+});
+// side buttons of the mouse turn the moves like ← →; the browser goes back on mouseup, so both events are stopped
+for (const type of ["mousedown", "mouseup"]) document.addEventListener(type, e => {
+  if (e.button !== 3 && e.button !== 4) return;
+  e.preventDefault();
+  if (type === "mousedown" && !drag) e.button === 3 ? back() : next();
 });
 // pieces: click and click, or drag with a mouse
 let drag = null;
