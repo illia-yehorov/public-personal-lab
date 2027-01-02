@@ -12,6 +12,7 @@ on:
       - 'chess-mixes/**'
       - 'chess-trainer/**'
       - 'chess-openings/**'
+      - 'chess-puzzles/**'
       - 'game-review/**'
       - 'chess-stats/**'
       - 'index.html'
@@ -26,6 +27,7 @@ on:
       - 'chess-mixes/**'
       - 'chess-trainer/**'
       - 'chess-openings/**'
+      - 'chess-puzzles/**'
       - 'game-review/**'
       - 'chess-stats/**'
       - 'index.html'
@@ -60,6 +62,9 @@ jobs:
           fi
           if [ -d chess-openings ]; then
             test -f chess-openings/index.html
+          fi
+          if [ -d chess-puzzles ]; then
+            test -f chess-puzzles/index.html
           fi
           if [ -d game-review ]; then
             test -f game-review/index.html
@@ -96,6 +101,9 @@ jobs:
           fi
           if [ -d chess-openings ]; then
             cp -a chess-openings _site/
+          fi
+          if [ -d chess-puzzles ]; then
+            cp -a chess-puzzles _site/
           fi
           if [ -d game-review ]; then
             cp -a game-review _site/
